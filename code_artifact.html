@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>URBAN·MUSIC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+<style>
+:root{
+  --aura:#00d2ff;
+  --aura-rgb: 0, 210, 255;
+  --bg0:#050608;
+  --bg1:#0a0b10;
+  --bg2:#10121a;
+  --line:rgba(255,255,255,.08);
+  --line2:rgba(255,255,255,.16);
+  --tx:#e6e8ee;
+  --mut:#7d8394;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg0);color:var(--tx);font:400 13px/1.45 'Inter',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--aura);outline-offset:2px}
+.mono{font-family:'JetBrains Mono',monospace}
+.hidden{display:none!important}
+.app{display:flex;height:100%}
+
+aside{width:256px;flex-shrink:0;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20}
+.brand{padding:18px 18px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand b{font:700 13px 'JetBrains Mono',monospace;letter-spacing:.14em;color:#fff}
+.brand b i{font-style:normal;color:var(--aura);transition:color .8s var(--ease)}
+.badge-engine{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font:500 10px 'JetBrains Mono',monospace;color:var(--mut)}
+.dot{width:6px;height:6px;border-radius:50%;background:#e0a030}
+.dot.on{background:#34d399;box-shadow:0 0 8px #34d399}
+.search{margin:0 14px 10px;position:relative}
+.search i{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.search input{width:100%;padding:9px 30px 9px 32px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);outline:0;transition:border-color .25s,background .25s}
+.search input:focus{border-color:var(--line2);background:rgba(255,255,255,.05)}
+.search button{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--mut)}
+nav{flex:1;padding:6px 10px;overflow-y:auto}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--mut);font-weight:500;position:relative;transition:color .25s,background .25s}
+.nav-btn:hover{color:#fff;background:rgba(255,255,255,.04)}
+.nav-btn.act{color:#fff;background:rgba(255,255,255,.06)}
+.nav-btn.act::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--aura);box-shadow:0 0 10px var(--aura)}
+.nav-sub{margin:18px 12px 8px;font:500 10px 'JetBrains Mono',monospace;color:var(--mut);letter-spacing:.06em}
+.side-foot{padding:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.btn-main{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border-radius:11px;background:#f4f5f8;color:#050608;font-weight:600;transition:transform .2s var(--ease),background .2s,box-shadow .3s}
+.btn-main:hover{background:#fff;box-shadow:0 0 24px rgba(255,255,255,.16)}
+.btn-main:active{transform:scale(.98)}
+.btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);color:#d5d8e2;font-weight:500;transition:border-color .25s,background .25s,color .25s}
+.btn-ghost:hover{border-color:var(--line2);background:rgba(255,255,255,.05);color:#fff}
+
+main{flex:1;position:relative;overflow:hidden;background:#050608}
+#waveCanvas{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);display:block;filter:blur(17px) saturate(1.3);transition:opacity .8s ease, filter .8s ease}
+main::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(95% 85% at 50% 42%,transparent 38%,rgba(5,6,8,.8) 100%)}
+.view{position:absolute;inset:0;z-index:10}
+
+.stage{display:flex;flex-direction:column}
+.stage-top{padding:18px 28px;display:flex;justify-content:space-between;align-items:center;font:500 11px 'JetBrains Mono',monospace;color:var(--mut);z-index:12}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(10,11,16,.55);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);color:#fff}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--aura);box-shadow:0 0 10px var(--aura);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+.stage-main-area{
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 40px 110px;
+  overflow: hidden;
+  position: relative;
+  transition: all .5s var(--ease);
+}
+.stage-main-area.with-lyrics{
+  display: grid;
+  grid-template-columns: minmax(320px, 42%) 1fr;
+  gap: 36px;
+  padding: 0 48px 110px;
+}
+
+.track-center-box{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  text-align: center;
+  transition: all .5s var(--ease);
+}
+.stage-main-area.with-lyrics .track-center-box{
+  align-items: flex-start;
+  text-align: left;
+}
+
+.avatar-blur-wrap{position:relative;width:min(210px,28vh);aspect-ratio:1;margin-bottom:22px}
+.avatar-blur-bg{position:absolute;inset:-14px;border-radius:32px;background:var(--aura);opacity:.38;filter:blur(24px);transition:background .8s var(--ease),opacity .6s var(--ease);pointer-events:none}
+.disc{position:relative;width:100%;height:100%;border-radius:26px;overflow:hidden;border:1px solid var(--line2);background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 18px 45px rgba(0,0,0,.65);transition:transform .4s var(--ease)}
+.disc:hover{transform:scale(1.025)}
+.disc img{width:100%;height:100%;object-fit:cover}
+.disc .ph{font-size:68px;color:rgba(255,255,255,.25)}
+.disc .ov{position:absolute;inset:0;background:rgba(5,6,8,.45);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s}
+.disc:hover .ov{opacity:1}
+.ov b{width:56px;height:56px;border-radius:50%;background:#ffffff!important;color:#050608!important;display:flex;align-items:center;justify-content:center;font-size:24px}
+.ov b i,#center-play-icon{color:#050608!important}
+
+.track-center-box h1{
+  font: 700 clamp(26px,3.8vw,44px)/1.15 'Inter',sans-serif;
+  letter-spacing: -.035em;
+  color: #fff;
+  margin-bottom: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.track-center-box .artist{font-size:16px;font-weight:500;color:rgba(255,255,255,.75)}
+
+.right-lyrics-panel{
+  height: 100%;
+  max-height: calc(100vh - 210px);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: rgba(10,11,16,0.48);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  padding: 24px 20px 24px 10px;
+  animation: fadeIn .4s var(--ease);
+}
+@keyframes fadeIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+.lyrics-header{display:flex;align-items:center;justify-content:space-between;padding:0 12px 14px 18px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.lyrics-header h3{font:600 13px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#fff;display:flex;align-items:center;gap:8px}
+.lyrics-header h3 i{color:var(--aura)}
+.lyrics-tools{display:flex;gap:8px}
+
+.lyrics-scroll{
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 30px 24px 56px;
+  scroll-behavior: smooth;
+  mask-image: linear-gradient(to bottom,transparent 0%,black 12%,black 88%,transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom,transparent 0%,black 12%,black 88%,transparent 100%);
+}
+.lyrics-scroll::-webkit-scrollbar{width:4px}
+.lyrics-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
+
+.lyric-line{
+  font: 700 clamp(19px,2.1vw,28px)/1.4 'Inter',sans-serif;
+  letter-spacing: -.025em;
+  color: rgba(255,255,255,.25);
+  margin: 16px 0;
+  cursor: pointer;
+  transition: color .35s var(--ease), transform .35s var(--ease), text-shadow .35s var(--ease);
+  text-align: left;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+.lyric-line:hover{color:rgba(255,255,255,.6);transform:translateX(4px)}
+.lyric-line.active{
+  color: #ffffff;
+  transform: scale(1.025) translateX(6px);
+  text-shadow: 0 0 32px var(--aura), 0 0 60px rgba(var(--aura-rgb), 0.35);
+}
+.lyrics-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mut);gap:12px;padding:0 20px}
+.lyrics-empty i{font-size:38px;color:var(--aura);opacity:.7}
+
+/* library */
+.lib{overflow-y:auto;padding:40px 44px 140px}
+.lib-in{max-width:840px;margin:0 auto}
+.lib-head{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:18px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.lib-head h2{font:600 22px 'Inter',sans-serif;letter-spacing:-.02em;color:#fff}
+.lib-head p{font:400 11px 'JetBrains Mono',monospace;color:var(--mut);margin-top:4px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;border:1px solid transparent;cursor:pointer;transition:background .25s,border-color .25s}
+.row:hover{background:rgba(255,255,255,.04)}
+.row.act{background:rgba(255,255,255,.05);border-color:var(--line)}
+.row .th{width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--mut);flex-shrink:0}
+.row .th img{width:100%;height:100%;object-fit:cover}
+.row .tx{flex:1;min-width:0}
+.row .tx p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tx p:first-child{font-weight:600;color:#fff}
+.row.act .tx p:first-child{color:var(--aura)}
+.row .tx p+p{font-size:12px;color:var(--mut)}
+.row .tag{font:500 9px 'JetBrains Mono',monospace;color:var(--mut);border:1px solid var(--line);padding:2px 6px;border-radius:5px}
+.row .del{color:var(--mut);padding:6px;border-radius:7px;opacity:0;transition:opacity .2s,color .2s}
+.row:hover .del{opacity:1}
+.del:hover{color:#fb7185}
+
+/* dock */
+.dock-wrap{position:absolute;left:0;right:0;bottom:20px;z-index:30;display:flex;justify-content:center;padding:0 24px;pointer-events:none}
+.dock{pointer-events:auto;width:100%;max-width:850px;padding:12px 18px 10px;border-radius:20px;background:rgba(10,11,16,.65);backdrop-filter:blur(32px) saturate(140%);-webkit-backdrop-filter:blur(32px) saturate(140%);border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.65)}
+.dock-row{display:grid;grid-template-columns:1.2fr auto 1.2fr;align-items:center;gap:16px}
+.np{display:flex;align-items:center;gap:12px;min-width:0}
+.np .th{width:42px;height:42px;border-radius:10px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--mut);flex-shrink:0}
+.np .th img{width:100%;height:100%;object-fit:cover}
+.np div{min-width:0}
+.np p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dock-title{font-weight:600;color:#fff;font-size:12.5px}
+#dock-artist{font-size:11px;color:var(--mut)}
+.ctl{display:flex;align-items:center;gap:6px}
+.ib{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--mut);transition:color .2s,background .2s,transform .15s}
+.ib:hover{color:#fff;background:rgba(255,255,255,.07)}
+.ib:active{transform:scale(.92)}
+.ib.active{color:var(--aura);background:rgba(255,255,255,.05)}
+
+.play, .play:hover, .play:focus, .play:active{
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #ffffff !important;
+  color: #050608 !important;
+  font-size: 19px;
+  transition: transform .2s var(--ease), box-shadow .4s;
+}
+.play:hover{box-shadow:0 0 26px var(--aura);transform:scale(1.04)}
+.play:active{transform:scale(0.95)}
+.play i, .play:hover i, .play:focus i, .play:active i, #dock-play-icon{color: #050608 !important}
+
+.vol{display:flex;align-items:center;justify-content:flex-end;gap:8px;color:var(--mut)}
+.prog{display:flex;align-items:center;gap:10px;margin-top:8px;font:400 10px 'JetBrains Mono',monospace;color:var(--mut)}
+.prog span{width:34px}
+.prog span:first-child{text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--aura) var(--p,0%),rgba(255,255,255,.12) var(--p,0%));outline:0;cursor:pointer;transition:background .2s}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--aura);transition:transform .15s}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--aura)}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.4)}
+.prog input{flex:1}
+.vol input{width:70px}
+
+/* MODAL & SETTINGS */
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,6,8,.75);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:fade .25s ease}
+.sheet{width:100%;max-width:500px;max-height:92vh;overflow-y:auto;padding:24px;border-radius:22px;background:rgba(14,16,23,.88);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border:1px solid var(--line);box-shadow:0 30px 90px rgba(0,0,0,.75)}
+@keyframes fade{from{opacity:0}}
+.sheet-h{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.sheet-h h3{font:600 15px 'Inter',sans-serif;color:#fff}
+.sheet-h p{font-size:11px;color:var(--mut);margin-top:3px}
+label{display:block;font:500 10px 'JetBrains Mono',monospace;color:var(--mut);margin:0 0 6px}
+.f{width:100%;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);outline:0;user-select:text;transition:border-color .25s}
+.f:focus{border-color:var(--line2)}
+textarea.f{min-height:130px;resize:vertical;line-height:1.5;font-size:12px}
+.fg{margin-bottom:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drop{padding:22px 14px;border-radius:14px;border:1px dashed var(--line2);text-align:center;cursor:pointer;background:rgba(255,255,255,.02);transition:border-color .25s,background .25s}
+.drop:hover,.drop.over{border-color:var(--aura);background:rgba(255,255,255,.04)}
+.drop i{font-size:26px;color:var(--aura);display:block;margin-bottom:6px}
+.drop small{display:block;color:var(--mut);font-size:11px;margin-top:4px}
+.note{padding:9px 12px;border-radius:10px;font:400 11px 'JetBrains Mono',monospace;margin-bottom:14px;border:1px solid var(--line)}
+.note.bad{color:#fb7185;border-color:rgba(251,113,133,.3);background:rgba(251,113,133,.06)}
+.note.ok{color:#34d399;border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.06)}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+
+/* UI Settings Items & Toggle Switch */
+.setting-row{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: rgba(255,255,255,.02);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.setting-info h4{font-size: 13px; font-weight: 600; color: #fff;}
+.setting-info p{font-size: 11px; color: var(--mut); margin-top: 2px;}
+
+.toggle{
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: rgba(255,255,255,.12);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .3s var(--ease);
+}
+.toggle.on{background: var(--aura);}
+.toggle-thumb{
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .3s var(--ease);
+  box-shadow: 0 2px 6px rgba(0,0,0,.4);
+}
+.toggle.on .toggle-thumb{transform: translateX(20px);}
+
+.mode-select-wrap{
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.mode-btn{
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255,255,255,.03);
+  font: 500 11px 'JetBrains Mono', monospace;
+  color: var(--mut);
+  text-align: center;
+  transition: all .25s var(--ease);
+}
+.mode-btn:hover{color: #fff; border-color: var(--line2);}
+.mode-btn.act{
+  background: rgba(var(--aura-rgb), 0.15);
+  border-color: var(--aura);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(var(--aura-rgb), 0.2);
+}
+
+/* Графический бейдж Авто-обложки + BETA */
+.auto-cover-box{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,.02);
+  margin-bottom: 12px;
+}
+.auto-cover-meta{display: flex; align-items: center; gap: 10px;}
+.auto-cover-thumb{width: 32px; height: 32px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line2); object-fit: cover; display: none;}
+.auto-cover-title{font-size: 11px; font-weight: 500; color: var(--tx); display: flex; align-items: center; gap: 6px;}
+
+.badge-beta-graphic{
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font: 700 9px 'JetBrains Mono', monospace;
+  letter-spacing: .08em;
+  background: linear-gradient(135deg, rgba(255, 107, 0, 0.22), rgba(255, 46, 99, 0.22));
+  border: 1px solid rgba(255, 107, 0, 0.45);
+  color: #ff9d5c;
+  box-shadow: 0 0 10px rgba(255, 107, 0, 0.15);
+}
+.badge-beta-graphic::before{
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ff7b2b;
+  box-shadow: 0 0 6px #ff7b2b;
+}
+
+.queue{margin-top:10px}
+.q-item{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:9px;text-align:left;color:#b7bccb;transition:background .25s,color .25s}
+.q-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.q-item .th{width:32px;height:32px;border-radius:8px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mut);flex-shrink:0}
+.q-item .th img{width:100%;height:100%;object-fit:cover}
+.q-item div{min-width:0}
+.q-item p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.q-item p+p{font-size:10px;color:var(--mut)}
+.q-empty{padding:8px 12px;font-size:11px;color:var(--mut)}
+
+@media(max-width:920px){
+  .stage-main-area.with-lyrics{grid-template-columns:1fr;gap:20px;padding:0 20px 110px}
+  .right-lyrics-panel{max-height:44vh}
+  .avatar-blur-wrap{width:160px}
+}
+@media(max-width:760px){
+  .queue,.vol{display:none}
+  .app{flex-direction:column}
+  aside{width:100%;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{padding:10px 12px}
+  .search,.nav-sub,.side-foot{display:none}
+  nav{display:flex;padding:6px;gap:4px;flex:1}
+  .dock-row{grid-template-columns:1fr auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">
+    <b>URBAN<i>·</i>MUSIC</b>
+    <div class="badge-engine" id="cloud-badge" title="Статус базы данных">
+      <span class="dot on" id="cloud-dot"></span>
+      <span id="cloud-text">CLOUD DB</span>
+    </div>
+  </div>
+  <div class="search">
+    <i class="ph-bold ph-magnifying-glass"></i>
+    <input id="searchInput" placeholder="Поиск по трекам" oninput="handleSearch(this.value)">
+    <button id="clearSearchBtn" class="hidden" onclick="clearSearch()" aria-label="Очистить"><i class="ph-bold ph-x"></i></button>
+  </div>
+  <nav>
+    <button class="nav-btn act" id="tab-wave" onclick="switchTab('wave')"><i class="ph-fill ph-waves"></i>Моя Волна</button>
+    <button class="nav-btn" id="tab-collection" onclick="switchTab('collection')"><i class="ph-bold ph-music-notes"></i>Библиотека</button>
+    <div class="queue">
+      <div class="nav-sub">Далее в очереди</div>
+      <div id="queue-list"></div>
+    </div>
+  </nav>
+  <div class="side-foot">
+    <button class="btn-ghost" onclick="openSettingsModal()"><i class="ph-bold ph-sliders"></i>Настройки</button>
+    <button class="btn-ghost" onclick="openFxModal()"><i class="ph-bold ph-equalizer"></i>Audio FX & Таймер</button>
+    <button class="btn-main" onclick="openUpload()"><i class="ph-bold ph-plus"></i>Загрузить трек</button>
+  </div>
+</aside>
+
+<main>
+  <canvas id="waveCanvas"></canvas>
+
+  <section class="view stage" id="view-wave">
+    <div class="stage-top">
+      <span class="chip"><i></i><span id="stage-label">Моя Волна</span></span>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <span id="sleep-timer-badge" class="hidden mono" style="color:var(--aura);">00:00</span>
+        <span id="sub-hint">Ожидание звука</span>
+      </div>
+    </div>
+
+    <div class="stage-main-area" id="stageMainArea">
+      <div class="track-center-box" id="trackBox">
+        <div class="avatar-blur-wrap">
+          <div class="avatar-blur-bg" id="avatar-glow"></div>
+          <div class="disc" id="albumWrap" onclick="togglePlayPause()">
+            <img id="main-cover" alt="" class="hidden">
+            <i class="ph-bold ph-music-notes ph" id="main-ph"></i>
+            <div class="ov"><b><i id="center-play-icon" class="ph-fill ph-play"></i></b></div>
+          </div>
+        </div>
+        <h1 id="main-title">Нет треков</h1>
+        <p class="artist" id="main-artist">Загрузите трек, чтобы запустить волну</p>
+      </div>
+
+      <div class="right-lyrics-panel hidden" id="lyricsPanel">
+        <div class="lyrics-header">
+          <h3><i class="ph-bold ph-text-align-left"></i> ТЕКСТ ПЕСНИ</h3>
+          <div class="lyrics-tools">
+            <button class="btn-ghost" style="padding:4px 9px;font-size:11px" id="btn-fetch-lyrics" onclick="autoFetchLyrics()"><i class="ph-bold ph-sparkle"></i> Найти слова (AI Sync)</button>
+            <button class="btn-ghost" style="padding:4px 9px;font-size:11px" onclick="openManualLyricsModal()"><i class="ph-bold ph-pencil-simple"></i> Вставить текст/LRC</button>
+            <button class="btn-ghost" style="padding:4px 8px;font-size:11px" onclick="toggleLyricsView()"><i class="ph-bold ph-x"></i></button>
+          </div>
+        </div>
+        <div class="lyrics-scroll" id="lyrics-container">
+          <div class="lyrics-empty">
+            <i class="ph-bold ph-text-align-left"></i>
+            <p id="lyrics-empty-text">Текст ещё не загружен.<br>Нажмите «Найти слова (AI Sync)» для автопоиска или «Вставить текст/LRC».</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view lib hidden" id="view-collection">
+    <div class="lib-in">
+      <div class="lib-head">
+        <div><h2>Библиотека</h2><p id="lib-meta">0 треков</p></div>
+        <button class="btn-ghost" onclick="openUpload()"><i class="ph-bold ph-plus"></i>Добавить трек</button>
+      </div>
+      <div id="track-list-container"></div>
+    </div>
+  </section>
+
+  <div class="dock-wrap">
+    <div class="dock">
+      <div class="dock-row">
+        <div class="np">
+          <div class="th"><img id="dock-cover" alt="" class="hidden"><i class="ph-bold ph-music-note" id="dock-ph"></i></div>
+          <div><p id="dock-title">—</p><p id="dock-artist">—</p></div>
+        </div>
+        <div class="ctl">
+          <button class="ib" id="btn-shuffle" onclick="toggleShuffle()" title="Перемешать"><i class="ph-bold ph-shuffle"></i></button>
+          <button class="ib" onclick="playPrev()" aria-label="Назад"><i class="ph-fill ph-skip-back"></i></button>
+          <button class="ib play" onclick="togglePlayPause()" aria-label="Играть"><i id="dock-play-icon" class="ph-fill ph-play"></i></button>
+          <button class="ib" onclick="playNext()" aria-label="Вперёд"><i class="ph-fill ph-skip-forward"></i></button>
+          <button class="ib" id="btn-repeat" onclick="toggleRepeat()" title="Повтор трека"><i class="ph-bold ph-repeat"></i></button>
+        </div>
+        <div class="vol">
+          <button class="ib" onclick="openSettingsModal()" title="Настройки"><i class="ph-bold ph-sliders"></i></button>
+          <button class="ib" id="btn-lyrics-toggle" onclick="toggleLyricsView()" title="Текст песни"><i class="ph-bold ph-text-align-left"></i></button>
+          <button class="ib" onclick="toggleMute()" id="btn-mute"><i class="ph-bold ph-speaker-high"></i></button>
+          <input type="range" id="vol-slider" min="0" max="1" step="0.02" value="0.8" oninput="changeVolume(this.value)">
+        </div>
+      </div>
+      <div class="prog">
+        <span id="t-cur">0:00</span>
+        <input type="range" id="dock-progress" min="0" max="100" step="0.1" value="0" oninput="seekTrack(this.value)">
+        <span id="t-dur">0:00</span>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- МОДАЛКА НАСТРОЕК (НОВОЕ) -->
+<div class="modal hidden" id="settingsModal">
+  <div class="sheet">
+    <div class="sheet-h">
+      <div><h3>Настройки URBAN·MUSIC</h3><p>Управление визуалом, режимами и переходом музыки</p></div>
+      <button class="ib" onclick="closeSettingsModal()" aria-label="Закрыть"><i class="ph-bold ph-x"></i></button>
+    </div>
+
+    <!-- ТУМБЛЕР АВТО-РЕЖИМА -->
+    <div class="setting-row">
+      <div class="setting-info">
+        <h4>АВТО режим ауры</h4>
+        <p>Адаптивная интенсивность волны</p>
+      </div>
+      <div class="toggle" id="autoModeToggle" onclick="toggleAutoMode()">
+        <div class="toggle-thumb"></div>
+      </div>
+    </div>
+
+    <!-- ВЫБОР РЕЖИМА 1 И РЕЖИМА 2 (ЕСЛИ ВКЛЮЧЕН АВТО-РЕЖИМ) -->
+    <div class="fg hidden" id="autoModesSection">
+      <label>Выбор стиля АВТО режима:</label>
+      <div class="mode-select-wrap">
+        <button class="mode-btn act" id="btnMode1" onclick="selectAutoMode(1)">
+          <strong>Режим 1</strong><br><small style="font-size:9px">Менее прыгучая, тусклая</small>
+        </button>
+        <button class="mode-btn" id="btnMode2" onclick="selectAutoMode(2)">
+          <strong>Режим 2</strong><br><small style="font-size:9px">Полностью без ауры</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- ПОЛЗУНОК СКОРОСТИ АУРЫ -->
+    <div class="fg" style="margin-top:14px">
+      <label>Скорость движения ауры: <span id="speedValLabel" class="mono">1.0x</span></label>
+      <input type="range" min="0.2" max="3.0" step="0.1" value="1.0" id="auraSpeedSlider" oninput="changeAuraSpeed(this.value)" style="width:100%">
+    </div>
+
+    <!-- ПЛАВНЫЙ ПЕРЕХОД МЕЖДУ ТРЕКАМИ (CROSSFADE / FADE) -->
+    <div class="setting-row" style="margin-top:14px">
+      <div class="setting-info">
+        <h4>Плавный переход звука (Fade)</h4>
+        <p>Мягкое затухание при паузе и переключении</p>
+      </div>
+      <div class="toggle on" id="fadeAudioToggle" onclick="toggleFadeAudio()">
+        <div class="toggle-thumb"></div>
+      </div>
+    </div>
+
+    <div class="fg" id="fadeTimeSection">
+      <label>Время плавного перехода: <span id="fadeTimeLabel" class="mono">1.2 сек</span></label>
+      <input type="range" min="0.3" max="4.0" step="0.1" value="1.2" id="fadeTimeSlider" oninput="changeFadeTime(this.value)" style="width:100%">
+    </div>
+
+    <!-- СКОРОСТЬ ПЕРЕКЛЮЧЕНИЯ ЦВЕТА -->
+    <div class="fg">
+      <label>Плавность смены цвета трека: <span id="colorTransitionLabel" class="mono">Плавная</span></label>
+      <input type="range" min="0.01" max="0.08" step="0.005" value="0.025" id="colorTransitionSlider" oninput="changeColorTransition(this.value)" style="width:100%">
+    </div>
+
+    <div class="acts" style="margin-top:20px">
+      <button class="btn-main" style="width:100%" onclick="closeSettingsModal()">Сохранить и закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ЗАГРУЗКИ С АВТО-ОБЛОЖКОЙ И БЕЙДЖЕМ BETA -->
+<div class="modal hidden" id="uploadModal">
+  <div class="sheet">
+    <div class="sheet-h">
+      <div><h3>Добавить трек</h3><p>Файл сохраняется в базу данных и медиатеку</p></div>
+      <button class="ib" onclick="closeUpload()" aria-label="Закрыть"><i class="ph-bold ph-x"></i></button>
+    </div>
+    
+    <div class="fg">
+      <label>Аудиофайл</label>
+      <div class="drop" id="dropZone" onclick="document.getElementById('file-audio').click()">
+        <i class="ph-bold ph-music-notes"></i>
+        <span id="file-label" style="font-weight:500">Выберите файл</span>
+        <small>mp3, wav, ogg, m4a — или перетащите сюда</small>
+        <input type="file" id="file-audio" accept="audio/*" class="hidden" onchange="onPick(this)">
+      </div>
+    </div>
+
+    <div class="auto-cover-box" id="autoCoverBox">
+      <div class="auto-cover-meta">
+        <img id="autoCoverThumb" class="auto-cover-thumb" alt="Авто-обложка">
+        <span class="auto-cover-title" id="autoCoverLabel"><i class="ph-bold ph-sparkle" style="color:var(--aura)"></i> Авто-обложка</span>
+      </div>
+      <span class="badge-beta-graphic">BETA</span>
+    </div>
+
+    <div class="g2 fg">
+      <div><label>Название</label><input class="f" id="upTitle" placeholder="Pulse of Night"></div>
+      <div><label>Исполнитель</label><input class="f" id="upArtist" placeholder="Artist"></div>
+    </div>
+    <div class="fg">
+      <label>Ссылка на обложку (необязательно)</label>
+      <input class="f" id="upCover" placeholder="https://">
+    </div>
+    <div class="note bad hidden" id="upNote"></div>
+    <div class="acts">
+      <button class="btn-ghost" onclick="closeUpload()">Отмена</button>
+      <button class="btn-main" style="width:auto;padding:9px 20px" id="btn-submit" onclick="submitTrack()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="manualLyricsModal">
+  <div class="sheet">
+    <div class="sheet-h">
+      <div><h3>Текст песни</h3><p>Вставьте LRC с таймингами [00:15.00] или обычный текст без таймингов</p></div>
+      <button class="ib" onclick="closeManualLyricsModal()"><i class="ph-bold ph-x"></i></button>
+    </div>
+    <div class="fg">
+      <textarea class="f mono" id="manualLyricsText" placeholder="[00:12.50] Первая строчка...&#10;[00:18.20] Вторая строчка...&#10;&#10;Или просто вставьте слова трека построчно"></textarea>
+    </div>
+    <div class="acts">
+      <button class="btn-ghost" onclick="closeManualLyricsModal()">Отмена</button>
+      <button class="btn-main" style="width:auto;padding:9px 20px" onclick="saveManualLyrics()">Сохранить текст</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="fxModal">
+  <div class="sheet">
+    <div class="sheet-h">
+      <div><h3>Audio FX & Таймер сна</h3><p>Усиление частот и автоотключение звука</p></div>
+      <button class="ib" onclick="closeFxModal()"><i class="ph-bold ph-x"></i></button>
+    </div>
+    <div class="fg">
+      <label>Bass Boost: <span id="bass-val" class="mono">0 dB</span></label>
+      <input type="range" min="0" max="15" step="1" value="0" id="fx-bass" oninput="updateFx()" style="width:100%">
+    </div>
+    <div class="fg">
+      <label>Treble Clarity: <span id="treb-val" class="mono">0 dB</span></label>
+      <input type="range" min="-5" max="12" step="1" value="0" id="fx-treb" oninput="updateFx()" style="width:100%">
+    </div>
+    <div class="fg" style="margin-top:18px">
+      <label>Таймер сна</label>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost" style="flex:1" onclick="setSleepTimer(15)">15 мин</button>
+        <button class="btn-ghost" style="flex:1" onclick="setSleepTimer(30)">30 мин</button>
+        <button class="btn-ghost" style="flex:1" onclick="setSleepTimer(60)">1 час</button>
+        <button class="btn-ghost" style="flex:1" onclick="clearSleepTimer()">Сброс</button>
+      </div>
+    </div>
+    <div class="acts" style="margin-top:18px">
+      <button class="btn-main" style="width:100%" onclick="closeFxModal()">Готово</button>
+    </div>
+  </div>
+</div>
+
+<audio id="audioElement" preload="auto"></audio>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const audio = $('audioElement');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const DB_URL = 'https://ekzggvzyoigiwgxyimdk.supabase.co';
+const DB_KEY = 'sb_publishable_8J0sA-hQqsNuxdu1hwyfng_4eOOGI0F';
+const BUCKET = 'music-files';
+
+let db = null, dbReady = false;
+let PLAYLIST = [], currentIndex = 0, isPlaying = false, searchFilter = '';
+let isShuffle = false, isRepeat = false, prevVolume = 0.8;
+let targetHex = '#00d2ff';
+let parsedLyrics = [];
+let sleepTimerId = null, sleepTargetTime = 0;
+let isLyricsOpen = false;
+
+/* ---------- НАСТРОЙКИ (ПАРАМЕТРЫ) ---------- */
+let SETTINGS = {
+  autoMode: false,          // включен ли АВТО-режим
+  autoModeType: 1,          // 1: менее прыгучая/тусклая, 2: без ауры
+  auraSpeed: 1.0,           // скорость волны
+  fadeAudio: true,          // плавный переход звука
+  fadeTime: 1.2,            // длительность перехода в сек
+  colorLerpSpeed: 0.025     // плавность смешивания цвета
+};
+
+function loadStoredSettings() {
+  const saved = localStorage.getItem('urban_settings');
+  if (saved) {
+    try { SETTINGS = Object.assign(SETTINGS, JSON.parse(saved)); } catch(e){}
+  }
+  updateSettingsUI();
+}
+
+function saveSettings() {
+  localStorage.setItem('urban_settings', JSON.stringify(SETTINGS));
+}
+
+function updateSettingsUI() {
+  $('autoModeToggle').classList.toggle('on', SETTINGS.autoMode);
+  $('autoModesSection').classList.toggle('hidden', !SETTINGS.autoMode);
+  $('btnMode1').classList.toggle('act', SETTINGS.autoModeType === 1);
+  $('btnMode2').classList.toggle('act', SETTINGS.autoModeType === 2);
+
+  $('auraSpeedSlider').value = SETTINGS.auraSpeed;
+  $('speedValLabel').textContent = SETTINGS.auraSpeed.toFixed(1) + 'x';
+
+  $('fadeAudioToggle').classList.toggle('on', SETTINGS.fadeAudio);
+  $('fadeTimeSection').classList.toggle('hidden', !SETTINGS.fadeAudio);
+  $('fadeTimeSlider').value = SETTINGS.fadeTime;
+  $('fadeTimeLabel').textContent = SETTINGS.fadeTime.toFixed(1) + ' сек';
+
+  $('colorTransitionSlider').value = SETTINGS.colorLerpSpeed;
+  $('colorTransitionLabel').textContent = SETTINGS.colorLerpSpeed <= 0.02 ? 'Очень мягкая' : (SETTINGS.colorLerpSpeed >= 0.05 ? 'Быстрая' : 'Плавная');
+
+  applyAutoModeToAura();
+}
+
+function openSettingsModal() { updateSettingsUI(); $('settingsModal').classList.remove('hidden'); }
+function closeSettingsModal() { saveSettings(); $('settingsModal').classList.add('hidden'); }
+
+function toggleAutoMode() {
+  SETTINGS.autoMode = !SETTINGS.autoMode;
+  updateSettingsUI();
+  saveSettings();
+}
+
+function selectAutoMode(mode) {
+  SETTINGS.autoModeType = mode;
+  updateSettingsUI();
+  saveSettings();
+}
+
+function changeAuraSpeed(v) {
+  SETTINGS.auraSpeed = parseFloat(v);
+  $('speedValLabel').textContent = SETTINGS.auraSpeed.toFixed(1) + 'x';
+  saveSettings();
+}
+
+function toggleFadeAudio() {
+  SETTINGS.fadeAudio = !SETTINGS.fadeAudio;
+  updateSettingsUI();
+  saveSettings();
+}
+
+function changeFadeTime(v) {
+  SETTINGS.fadeTime = parseFloat(v);
+  $('fadeTimeLabel').textContent = SETTINGS.fadeTime.toFixed(1) + ' сек';
+  saveSettings();
+}
+
+function changeColorTransition(v) {
+  SETTINGS.colorLerpSpeed = parseFloat(v);
+  $('colorTransitionLabel').textContent = SETTINGS.colorLerpSpeed <= 0.02 ? 'Очень мягкая' : (SETTINGS.colorLerpSpeed >= 0.05 ? 'Быстрая' : 'Плавная');
+  saveSettings();
+}
+
+function applyAutoModeToAura() {
+  const canvas = $('waveCanvas');
+  const glow = $('avatar-glow');
+  if (SETTINGS.autoMode && SETTINGS.autoModeType === 2) {
+    canvas.style.opacity = '0';
+    glow.style.opacity = '0.08';
+  } else if (SETTINGS.autoMode && SETTINGS.autoModeType === 1) {
+    canvas.style.opacity = '0.45';
+    canvas.style.filter = 'blur(26px) saturate(0.9)';
+    glow.style.opacity = '0.22';
+  } else {
+    canvas.style.opacity = isLyricsOpen ? '0.75' : '1';
+    canvas.style.filter = 'blur(17px) saturate(1.3)';
+    glow.style.opacity = '0.38';
+  }
+}
+
+/* ---------- ПЛАВНЫЙ ПЕРЕХОД ЗВУКА (FADE IN / FADE OUT) ---------- */
+let fadeInterval = null;
+function fadeAudioTo(targetVol, durationSec, onComplete) {
+  if (!SETTINGS.fadeAudio || !actx) {
+    audio.volume = targetVol;
+    if (onComplete) onComplete();
+    return;
+  }
+  if (fadeInterval) clearInterval(fadeInterval);
+  const startVol = audio.volume;
+  const startTime = Date.now();
+  const durationMs = durationSec * 1000;
+
+  fadeInterval = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min(1, elapsed / durationMs);
+    // плавная s-кривая интерполяции
+    const smoothProgress = progress * progress * (3 - 2 * progress);
+    audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * smoothProgress));
+
+    if (progress >= 1) {
+      clearInterval(fadeInterval);
+      fadeInterval = null;
+      if (onComplete) onComplete();
+    }
+  }, 25);
+}
+
+/* ---------- AUDIO GRAPH & FX ---------- */
+let actx = null, analyser = null, freq = null, srcNode = null;
+let bassFilter = null, trebFilter = null;
+
+function initAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    actx = new AC();
+    analyser = actx.createAnalyser();
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.78;
+    freq = new Uint8Array(analyser.frequencyBinCount);
+
+    bassFilter = actx.createBiquadFilter();
+    bassFilter.type = 'lowshelf';
+    bassFilter.frequency.value = 180;
+    bassFilter.gain.value = 0;
+
+    trebFilter = actx.createBiquadFilter();
+    trebFilter.type = 'highshelf';
+    trebFilter.frequency.value = 3500;
+    trebFilter.gain.value = 0;
+
+    try {
+      srcNode = actx.createMediaElementSource(audio);
+      srcNode.connect(bassFilter);
+      bassFilter.connect(trebFilter);
+      trebFilter.connect(analyser);
+      analyser.connect(actx.destination);
+    } catch (e) {
+      console.log('Audio graph note:', e);
+    }
+  }
+  if (actx.state === 'suspended') actx.resume();
+}
+
+function updateFx() {
+  const bVal = parseFloat($('fx-bass').value);
+  const tVal = parseFloat($('fx-treb').value);
+  $('bass-val').textContent = (bVal > 0 ? '+' : '') + bVal + ' dB';
+  $('treb-val').textContent = (tVal > 0 ? '+' : '') + tVal + ' dB';
+  if (bassFilter) bassFilter.gain.value = bVal;
+  if (trebFilter) trebFilter.gain.value = tVal;
+}
+
+function toggleLyricsView() {
+  isLyricsOpen = !isLyricsOpen;
+  $('lyricsPanel').classList.toggle('hidden', !isLyricsOpen);
+  $('stageMainArea').classList.toggle('with-lyrics', isLyricsOpen);
+  $('btn-lyrics-toggle').classList.toggle('active', isLyricsOpen);
+  applyAutoModeToAura();
+}
+
+/* ---------- DATABASE ---------- */
+function initDatabase() {
+  if (window.supabase && DB_URL && DB_KEY) {
+    try {
+      db = window.supabase.createClient(DB_URL, DB_KEY);
+      dbReady = true;
+      setDbBadge(true, 'CLOUD DB');
+    } catch (e) {
+      setDbBadge(false, 'OFFLINE');
+    }
+  } else {
+    setDbBadge(false, 'OFFLINE');
+  }
+}
+function setDbBadge(on, text) {
+  const dot = $('cloud-dot'), txt = $('cloud-text');
+  if (dot) dot.className = 'dot' + (on ? ' on' : '');
+  if (txt) txt.textContent = text;
+}
+
+async function syncWithDatabase() {
+  let cloudTracks = [];
+  if (dbReady) {
+    try {
+      const { data, error } = await db.from('tracks').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      cloudTracks = (data || []).map(r => ({
+        id: r.id,
+        title: r.title || 'Без названия',
+        artist: r.artist || 'Исполнитель',
+        color: r.color || '#00d2ff',
+        cover: r.cover_url || '',
+        url: r.audio_url || '',
+        lyrics: r.lyrics || '',
+        local: false
+      }));
+      setDbBadge(true, 'CLOUD DB');
+    } catch (e) {
+      setDbBadge(false, 'OFFLINE');
+    }
+  }
+  const sessionLocal = PLAYLIST.filter(t => t.local);
+  const known = new Set(cloudTracks.map(t => t.id));
+  const keep = sessionLocal.filter(t => !known.has(t.id));
+  PLAYLIST = [...keep, ...cloudTracks];
+  renderList();
+  if (PLAYLIST.length && !audio.getAttribute('src')) loadTrack(0, false);
+}
+
+/* ---------- UPLOAD + ИЗВЛЕЧЕНИЕ АВТО-ОБЛОЖКИ ---------- */
+let pickedFile = null;
+function openUpload() {
+  $('upNote').classList.add('hidden');
+  $('uploadModal').classList.remove('hidden');
+  resetAutoCoverUI();
+}
+function closeUpload() { $('uploadModal').classList.add('hidden'); }
+function onPick(i) { if (i.files && i.files[0]) takeFile(i.files[0]); }
+
+function resetAutoCoverUI() {
+  $('autoCoverThumb').style.display = 'none';
+  $('autoCoverThumb').src = '';
+  $('autoCoverLabel').innerHTML = '<i class="ph-bold ph-sparkle" style="color:var(--aura)"></i> Авто-обложка';
+}
+
+function takeFile(f) {
+  pickedFile = f;
+  $('file-label').textContent = f.name;
+  $('upNote').classList.add('hidden');
+  resetAutoCoverUI();
+
+  const cleanName = f.name.replace(/\.[^/.]+$/, '');
+  if (!$('upTitle').value.trim()) $('upTitle').value = cleanName;
+  if (!$('upArtist').value.trim()) $('upArtist').value = 'Исполнитель';
+
+  if (window.jsmediatags) {
+    window.jsmediatags.read(f, {
+      onSuccess: function(tag) {
+        const tags = tag.tags;
+        if (tags.title && !$('upTitle').value.trim()) $('upTitle').value = tags.title;
+        if (tags.artist && ($('upArtist').value === 'Исполнитель' || !$('upArtist').value.trim())) $('upArtist').value = tags.artist;
+
+        if (tags.picture) {
+          const image = tags.picture;
+          let base64String = "";
+          for (let i = 0; i < image.data.length; i++) {
+            base64String += String.fromCharCode(image.data[i]);
+          }
+          const base64 = "data:" + image.format + ";base64," + window.btoa(base64String);
+          $('upCover').value = base64;
+          $('autoCoverThumb').src = base64;
+          $('autoCoverThumb').style.display = 'block';
+          $('autoCoverLabel').innerHTML = '<i class="ph-bold ph-check-circle" style="color:#34d399"></i> Обложка найдена в файле';
+        } else {
+          $('autoCoverLabel').innerHTML = '<i class="ph-bold ph-info" style="color:var(--mut)"></i> Обложка в файле не обнаружена';
+        }
+      },
+      onError: function(err) {
+        console.log('ID3 tags note:', err);
+      }
+    });
+  }
+}
+
+const dz = $('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('over');
+  if (e.dataTransfer.files[0]) takeFile(e.dataTransfer.files[0]);
+});
+
+async function submitTrack() {
+  const err = $('upNote'), btn = $('btn-submit');
+  if (!pickedFile) {
+    err.className = 'note bad'; err.textContent = 'Пожалуйста, выберите аудиофайл.';
+    err.classList.remove('hidden'); return;
+  }
+  btn.disabled = true; btn.textContent = 'Сохранение...';
+
+  const title = $('upTitle').value.trim() || pickedFile.name.replace(/\.[^/.]+$/, '');
+  const artist = $('upArtist').value.trim() || 'Исполнитель';
+  const cover = $('upCover').value.trim();
+  const color = await autoColor(title, cover);
+  const id = (crypto.randomUUID ? crypto.randomUUID() : 'trk_' + Date.now());
+  let audioUrl = URL.createObjectURL(pickedFile);
+  let isLocal = true;
+
+  if (dbReady) {
+    try {
+      const ext = (pickedFile.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `tracks/${id}.${ext}`;
+      const uploadRes = await db.storage.from(BUCKET).upload(path, pickedFile, { contentType: pickedFile.type || 'audio/mpeg' });
+      if (!uploadRes.error) {
+        const publicUrlData = db.storage.from(BUCKET).getPublicUrl(path);
+        if (publicUrlData && publicUrlData.data && publicUrlData.data.publicUrl) {
+          audioUrl = publicUrlData.data.publicUrl;
+          isLocal = false;
+        }
+      }
+      await db.from('tracks').insert([{ id, title, artist, color, cover_url: cover, audio_url: audioUrl, lyrics: '' }]);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  const track = { id, title, artist, color, cover, url: audioUrl, local: isLocal, lyrics: '' };
+  PLAYLIST.unshift(track);
+  btn.disabled = false; btn.textContent = 'Добавить';
+  pickedFile = null; $('file-audio').value = '';
+  $('file-label').textContent = 'Выберите файл';
+  $('upTitle').value = ''; $('upArtist').value = ''; $('upCover').value = '';
+  resetAutoCoverUI();
+  closeUpload();
+  renderList(); switchTab('wave'); loadTrack(0, true);
+}
+
+async function removeTrack(id, ev) {
+  if (ev) ev.stopPropagation();
+  const i = PLAYLIST.findIndex(t => t.id === id);
+  if (i < 0) return;
+  const t = PLAYLIST[i];
+
+  if (dbReady && !t.local) {
+    try {
+      await db.from('tracks').delete().eq('id', id);
+      const urlParts = t.url.split('/' + BUCKET + '/');
+      if (urlParts[1]) await db.storage.from(BUCKET).remove([decodeURIComponent(urlParts[1].split('?')[0])]);
+    } catch (e) { console.warn(e); }
+  }
+
+  if (t.url.startsWith('blob:')) URL.revokeObjectURL(t.url);
+  const wasCurrent = i === currentIndex;
+  PLAYLIST.splice(i, 1);
+  if (i < currentIndex) currentIndex--;
+  if (wasCurrent) {
+    audio.pause(); isPlaying = false; audio.removeAttribute('src');
+    currentIndex = Math.min(currentIndex, Math.max(0, PLAYLIST.length - 1));
+    loadTrack(currentIndex, false);
+  }
+  renderList();
+}
+
+/* ---------- ВОСПРОИЗВЕДЕНИЕ С ПЛАВНЫМ ПЕРЕХОДОМ ---------- */
+function setCover(img, ph, src) {
+  if (src) { img.src = src; img.classList.remove('hidden'); ph.classList.add('hidden'); }
+  else { img.removeAttribute('src'); img.classList.add('hidden'); ph.classList.remove('hidden'); }
+}
+function paintRange(el) { el.style.setProperty('--p', (el.max ? (el.value - el.min) / (el.max - el.min) * 100 : 0) + '%'); }
+
+function loadTrack(idx, autoPlay = true) {
+  if (!PLAYLIST.length) {
+    $('main-title').textContent = 'Нет треков';
+    $('main-artist').textContent = 'Загрузите трек, чтобы запустить волну';
+    $('dock-title').textContent = '—'; $('dock-artist').textContent = '—';
+    setCover($('main-cover'), $('main-ph'), ''); setCover($('dock-cover'), $('dock-ph'), '');
+    $('avatar-glow').style.background = '#00d2ff';
+    $('t-cur').textContent = $('t-dur').textContent = '0:00';
+    $('dock-progress').value = 0; paintRange($('dock-progress'));
+    setPlayIcons(false); renderLyrics([]); return;
+  }
+  if (idx < 0) idx = PLAYLIST.length - 1;
+  if (idx >= PLAYLIST.length) idx = 0;
+  currentIndex = idx;
+  const t = PLAYLIST[idx];
+
+  setAura(t.color || '#00d2ff');
+  $('avatar-glow').style.background = t.color || '#00d2ff';
+  $('main-title').textContent = t.title; $('main-artist').textContent = t.artist;
+  $('dock-title').textContent = t.title; $('dock-artist').textContent = t.artist;
+  setCover($('main-cover'), $('main-ph'), t.cover); setCover($('dock-cover'), $('dock-ph'), t.cover);
+
+  const startNewAudio = () => {
+    audio.crossOrigin = t.url.startsWith('blob:') ? null : 'anonymous';
+    audio.src = t.url; audio.load();
+    
+    if (t.lyrics && t.lyrics.trim()) {
+      parseAndDisplayLyrics(t.lyrics);
+    } else {
+      parseAndDisplayLyrics('');
+      silentLyricsLookup(t);
+    }
+
+    if (autoPlay) {
+      initAudio();
+      audio.volume = 0;
+      audio.play().then(() => {
+        isPlaying = true;
+        setPlayIcons(true);
+        fadeAudioTo(parseFloat($('vol-slider').value) || 0.8, SETTINGS.fadeTime);
+      }).catch(e => { setPlayIcons(false); });
+    } else {
+      isPlaying = false; setPlayIcons(false);
+    }
+  };
+
+  // Мягкое затухание прошлого трека перед запуском нового
+  if (isPlaying && SETTINGS.fadeAudio) {
+    fadeAudioTo(0, SETTINGS.fadeTime * 0.5, startNewAudio);
+  } else {
+    startNewAudio();
+  }
+
+  renderList();
+}
+
+function togglePlayPause() {
+  if (!PLAYLIST.length) return openUpload();
+  initAudio();
+  if (isPlaying) {
+    if (SETTINGS.fadeAudio) {
+      fadeAudioTo(0, SETTINGS.fadeTime * 0.4, () => {
+        audio.pause(); isPlaying = false; setPlayIcons(false);
+      });
+    } else {
+      audio.pause(); isPlaying = false; setPlayIcons(false);
+    }
+  } else {
+    const target = parseFloat($('vol-slider').value) || 0.8;
+    audio.volume = SETTINGS.fadeAudio ? 0 : target;
+    audio.play().then(() => {
+      isPlaying = true; setPlayIcons(true);
+      if (SETTINGS.fadeAudio) fadeAudioTo(target, SETTINGS.fadeTime * 0.6);
+    }).catch(e => { isPlaying = false; setPlayIcons(false); });
+  }
+}
+
+function setPlayIcons(p) {
+  $('dock-play-icon').className = 'ph-fill ' + (p ? 'ph-pause' : 'ph-play');
+  $('center-play-icon').className = 'ph-fill ' + (p ? 'ph-pause' : 'ph-play');
+  $('sub-hint').textContent = p ? 'Анализ спектра' : 'Пауза';
+}
+function playNext() {
+  if (!PLAYLIST.length) return;
+  if (isShuffle && PLAYLIST.length > 1) {
+    let nextIdx = Math.floor(Math.random() * PLAYLIST.length);
+    if (nextIdx === currentIndex) nextIdx = (currentIndex + 1) % PLAYLIST.length;
+    loadTrack(nextIdx, true);
+  } else {
+    loadTrack(currentIndex + 1, true);
+  }
+}
+function playPrev() {
+  if (PLAYLIST.length) loadTrack(currentIndex - 1, true);
+}
+function changeVolume(v) {
+  const vol = parseFloat(v);
+  if (!fadeInterval) audio.volume = vol;
+  paintRange($('vol-slider'));
+  $('btn-mute').innerHTML = vol === 0 ? '<i class="ph-bold ph-speaker-slash"></i>' : '<i class="ph-bold ph-speaker-high"></i>';
+}
+function toggleMute() {
+  if (audio.volume > 0) { prevVolume = audio.volume; $('vol-slider').value = 0; changeVolume(0); }
+  else { $('vol-slider').value = prevVolume || 0.8; changeVolume(prevVolume || 0.8); }
+}
+function toggleShuffle() {
+  isShuffle = !isShuffle;
+  $('btn-shuffle').classList.toggle('active', isShuffle);
+}
+function toggleRepeat() {
+  isRepeat = !isRepeat;
+  $('btn-repeat').classList.toggle('active', isRepeat);
+}
+function seekTrack(v) { if (audio.duration) audio.currentTime = v / 100 * audio.duration; paintRange($('dock-progress')); }
+
+audio.addEventListener('timeupdate', () => {
+  if (!audio.duration) return;
+  const cur = audio.currentTime, dur = audio.duration;
+  $('dock-progress').value = cur / dur * 100;
+  paintRange($('dock-progress'));
+  $('t-cur').textContent = fmt(cur); $('t-dur').textContent = fmt(dur);
+  syncLyricsLine(cur);
+});
+audio.addEventListener('ended', () => {
+  if (isRepeat) { audio.currentTime = 0; audio.play(); }
+  else playNext();
+});
+
+function fmt(s) { if (!s || isNaN(s)) return '0:00'; const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + (r < 10 ? '0' : '') + r; }
+
+function setAura(hex) {
+  targetHex = hex;
+  document.documentElement.style.setProperty('--aura', hex);
+  const rgb = hexRgb(hex);
+  document.documentElement.style.setProperty('--aura-rgb', `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`);
+  $('stage-label').textContent = 'Моя Волна';
+}
+function hashHue(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h % 360; }
+function hslHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const x = v => Math.round(255 * v).toString(16).padStart(2, '0');
+  return '#' + x(f(0)) + x(f(8)) + x(f(4));
+}
+function autoColor(title, cover) {
+  const fallback = hslHex(hashHue(title), 85, 55);
+  if (!cover) return Promise.resolve(fallback);
+  return new Promise(res => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    const t = setTimeout(() => res(fallback), 3000);
+    img.onload = () => {
+      clearTimeout(t);
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 16;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, 16, 16);
+        const d = x.getImageData(0, 0, 16, 16).data;
+        let r = 0, g = 0, b = 0, w = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+          const sat = mx ? (mx - mn) / mx : 0, wt = sat * sat + 0.02;
+          r += d[i] * wt; g += d[i + 1] * wt; b += d[i + 2] * wt; w += wt;
+        }
+        const hs = rgbHsl([r / w, g / w, b / w]);
+        res(hslHex(hs[0], Math.max(70, hs[1] * 100), 55));
+      } catch (e) { res(fallback); }
+    };
+    img.onerror = () => { clearTimeout(t); res(fallback); };
+    img.src = cover;
+  });
+}
+
+/* ---------- ПАРСИНГ ТЕКСТА И КАРАОКЕ ---------- */
+function parseAndDisplayLyrics(text) {
+  if (!text || !text.trim()) { renderLyrics([]); return; }
+  const lines = text.split('\n');
+  const items = [];
+  const lrcRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)/;
+
+  let hasTimecodes = false;
+  lines.forEach((line) => {
+    const match = line.match(lrcRegex);
+    if (match) {
+      hasTimecodes = true;
+      const min = parseInt(match[1]), sec = parseInt(match[2]), ms = match[3] ? parseFloat('0.' + match[3]) : 0;
+      const t = min * 60 + sec + ms;
+      const content = match[4].trim();
+      if (content) items.push({ time: t, text: content });
+    }
+  });
+
+  if (!hasTimecodes) {
+    const totalDur = (audio.duration && !isNaN(audio.duration)) ? audio.duration : 180;
+    const cleanLines = lines.map(l => l.trim()).filter(l => l.length > 0);
+    const step = cleanLines.length ? (totalDur / (cleanLines.length + 1)) : 4;
+    cleanLines.forEach((line, idx) => {
+      items.push({ time: (idx + 1) * step, text: line });
+    });
+  }
+
+  items.sort((a, b) => a.time - b.time);
+  parsedLyrics = items;
+  renderLyrics(items);
+}
+
+function renderLyrics(items) {
+  const box = $('lyrics-container');
+  if (!items || !items.length) {
+    box.innerHTML = `
+      <div class="lyrics-empty">
+        <i class="ph-bold ph-text-align-left"></i>
+        <p id="lyrics-empty-text">Текст ещё не загружен.<br>Нажмите «Найти слова (AI Sync)» для автопоиска или «Вставить текст/LRC».</p>
+      </div>`;
+    return;
+  }
+  box.innerHTML = '';
+  items.forEach((item, index) => {
+    const p = document.createElement('p');
+    p.className = 'lyric-line';
+    p.id = 'lyric-item-' + index;
+    p.textContent = item.text;
+    p.onclick = () => {
+      audio.currentTime = Math.max(0, item.time);
+      if (!isPlaying) togglePlayPause();
+    };
+    box.appendChild(p);
+  });
+}
+
+function syncLyricsLine(currentTime) {
+  if (!parsedLyrics.length) return;
+  let activeIndex = -1;
+  for (let i = 0; i < parsedLyrics.length; i++) {
+    if (currentTime >= parsedLyrics[i].time - 0.25) activeIndex = i;
+    else break;
+  }
+  if (activeIndex >= 0) {
+    document.querySelectorAll('.lyric-line').forEach((el, idx) => {
+      if (idx === activeIndex) {
+        if (!el.classList.contains('active')) {
+          el.classList.add('active');
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } else {
+        el.classList.remove('active');
+      }
+    });
+  }
+}
+
+function openManualLyricsModal() {
+  const trk = PLAYLIST[currentIndex];
+  $('manualLyricsText').value = trk ? (trk.lyrics || '') : '';
+  $('manualLyricsModal').classList.remove('hidden');
+}
+function closeManualLyricsModal() { $('manualLyricsModal').classList.add('hidden'); }
+
+async function saveManualLyrics() {
+  const txt = $('manualLyricsText').value;
+  if (PLAYLIST[currentIndex]) {
+    PLAYLIST[currentIndex].lyrics = txt;
+    parseAndDisplayLyrics(txt);
+    if (dbReady && !PLAYLIST[currentIndex].local) {
+      try { await db.from('tracks').update({ lyrics: txt }).eq('id', PLAYLIST[currentIndex].id); }
+      catch (e) { console.warn(e); }
+    }
+  }
+  closeManualLyricsModal();
+  if (!isLyricsOpen) toggleLyricsView();
+}
+
+async function autoFetchLyrics() {
+  if (!PLAYLIST.length) return;
+  const curTrack = PLAYLIST[currentIndex];
+  const btn = $('btn-fetch-lyrics');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="ph-bold ph-spinner spin"></i> Поиск слов...';
+
+  try {
+    const query = encodeURIComponent(`${curTrack.artist} ${curTrack.title}`);
+    const res = await fetch(`https://lrclib.net/api/search?q=${query}`);
+    const data = await res.json();
+    
+    if (data && data.length > 0) {
+      const match = data.find(d => d.syncedLyrics) || data[0];
+      const lyrics = match.syncedLyrics || match.plainLyrics || '';
+      if (lyrics) {
+        curTrack.lyrics = lyrics;
+        parseAndDisplayLyrics(lyrics);
+        if (dbReady && !curTrack.local) {
+          try { await db.from('tracks').update({ lyrics: lyrics }).eq('id', curTrack.id); } catch(e){}
+        }
+        btn.innerHTML = '<i class="ph-bold ph-check"></i> Слова найдены!';
+        setTimeout(() => { btn.disabled = false; btn.innerHTML = '<i class="ph-bold ph-sparkle"></i> Найти слова (AI Sync)'; }, 1500);
+        return;
+      }
+    }
+  } catch(e) {
+    console.log('Online lyrics lookup note:', e);
+  }
+
+  btn.innerHTML = '<i class="ph-bold ph-waveform"></i> Вставьте LRC вручную';
+  setTimeout(() => { btn.disabled = false; btn.innerHTML = '<i class="ph-bold ph-sparkle"></i> Найти слова (AI Sync)'; openManualLyricsModal(); }, 1200);
+}
+
+function silentLyricsLookup(track) {
+  if (!track || !track.title) return;
+  const q = encodeURIComponent(`${track.artist} ${track.title}`);
+  fetch(`https://lrclib.net/api/search?q=${q}`)
+    .then(r => r.json())
+    .then(data => {
+      if (data && data[0]) {
+        const lyr = data[0].syncedLyrics || data[0].plainLyrics;
+        if (lyr && track.id === (PLAYLIST[currentIndex] && PLAYLIST[currentIndex].id)) {
+          track.lyrics = lyr;
+          parseAndDisplayLyrics(lyr);
+        }
+      }
+    }).catch(() => {});
+}
+
+/* ---------- SLEEP TIMER & FX MODAL ---------- */
+function openFxModal() { $('fxModal').classList.remove('hidden'); }
+function closeFxModal() { $('fxModal').classList.add('hidden'); }
+
+function setSleepTimer(minutes) {
+  clearSleepTimer();
+  sleepTargetTime = Date.now() + minutes * 60 * 1000;
+  $('sleep-timer-badge').classList.remove('hidden');
+  updateSleepBadge();
+  sleepTimerId = setInterval(() => {
+    const remain = Math.max(0, Math.floor((sleepTargetTime - Date.now()) / 1000));
+    if (remain <= 0) {
+      clearSleepTimer(); audio.pause(); isPlaying = false; setPlayIcons(false);
+      $('sub-hint').textContent = 'Таймер сна сработал';
+    } else { updateSleepBadge(); }
+  }, 1000);
+  closeFxModal();
+}
+function clearSleepTimer() {
+  if (sleepTimerId) clearInterval(sleepTimerId);
+  sleepTimerId = null;
+  $('sleep-timer-badge').classList.add('hidden');
+}
+function updateSleepBadge() {
+  const sec = Math.max(0, Math.floor((sleepTargetTime - Date.now()) / 1000));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  $('sleep-timer-badge').textContent = `Таймер: ${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+/* ---------- ПОИСК И ОЧЕРЕДЬ ---------- */
+function handleSearch(v) {
+  searchFilter = v.trim().toLowerCase();
+  $('clearSearchBtn').classList.toggle('hidden', !searchFilter);
+  if (searchFilter) switchTab('collection');
+  renderList();
+}
+function clearSearch() { $('searchInput').value = ''; handleSearch(''); }
+
+function renderQueue() {
+  const box = $('queue-list');
+  if (!box) return;
+  const items = [];
+  for (let k = 1; k < PLAYLIST.length && items.length < 5; k++) {
+    items.push(PLAYLIST[(currentIndex + k) % PLAYLIST.length]);
+  }
+  if (!items.length) { box.innerHTML = '<div class="q-empty">Очередь пуста</div>'; return; }
+  box.innerHTML = '';
+  items.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'q-item';
+    b.innerHTML = `<span class="th">${t.cover ? `<img src="${esc(t.cover)}" alt="">` : '<i class="ph-bold ph-music-note"></i>'}</span><div><p>${esc(t.title)}</p><p>${esc(t.artist)}</p></div>`;
+    b.addEventListener('click', () => { loadTrack(PLAYLIST.indexOf(t), true); switchTab('wave'); });
+    box.appendChild(b);
+  });
+}
+
+function renderList() {
+  renderQueue();
+  const box = $('track-list-container');
+  let list = PLAYLIST;
+  if (searchFilter) {
+    list = list.filter(t => t.title.toLowerCase().includes(searchFilter) || t.artist.toLowerCase().includes(searchFilter));
+  }
+  $('lib-meta').textContent = PLAYLIST.length + ' ' + (PLAYLIST.length % 10 === 1 && PLAYLIST.length % 100 !== 11 ? 'трек' : ([2,3,4].includes(PLAYLIST.length % 10) && ![12,13,14].includes(PLAYLIST.length % 100) ? 'трека' : 'треков'));
+  if (!list.length) {
+    box.innerHTML = `<div style="padding:44px 20px;text-align:center;border:1px dashed var(--line2);border-radius:14px;color:var(--mut)">${searchFilter ? 'Ничего не найдено.' : 'Здесь пока пусто. Добавьте первый трек.'}</div>`;
+    return;
+  }
+  box.innerHTML = '';
+  list.forEach(t => {
+    const gi = PLAYLIST.indexOf(t);
+    const row = document.createElement('div');
+    row.className = 'row' + (gi === currentIndex ? ' act' : '');
+    row.innerHTML = `<div class="th">${t.cover ? `<img src="${esc(t.cover)}" alt="">` : '<i class="ph-bold ph-music-note"></i>'}</div>
+      <div class="tx"><p>${esc(t.title)}</p><p>${esc(t.artist)}</p></div>
+      ${!t.local ? '<span class="tag">ОБЛАКО</span>' : '<span class="tag">СЕССИЯ</span>'}
+      <button class="del" title="Удалить" aria-label="Удалить"><i class="ph-bold ph-trash"></i></button>`;
+    row.addEventListener('click', () => { loadTrack(gi, true); switchTab('wave'); });
+    row.querySelector('.del').addEventListener('click', e => removeTrack(t.id, e));
+    box.appendChild(row);
+  });
+}
+
+function switchTab(n) {
+  ['wave', 'collection'].forEach(t => {
+    $('view-' + t).classList.toggle('hidden', t !== n);
+    $('tab-' + t).classList.toggle('act', t === n);
+  });
+  cv.style.opacity = n === 'wave' ? (SETTINGS.autoMode && SETTINGS.autoModeType === 2 ? 0 : 1) : 0.22;
+  if (n === 'collection') renderList();
+}
+
+/* ---------- VISUALIZER: ЖИДКАЯ ПЛАЗМА С УЧЁТОМ НАСТРОЕК ---------- */
+const cv = $('waveCanvas'), ctx = cv.getContext('2d');
+let W = 0, H = 0;
+function resize() {
+  const r = cv.getBoundingClientRect();
+  W = Math.max(1, Math.round(r.width));
+  H = Math.max(1, Math.round(r.height));
+  const SC = 0.5;
+  cv.width = Math.round(W * SC);
+  cv.height = Math.round(H * SC);
+  ctx.setTransform(SC, 0, 0, SC, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+function hexRgb(h) { let c = h.replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const n = parseInt(c, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgbHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0, l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
+const hsl = (h, s, l, a) => `hsla(${((h % 360) + 360) % 360},${s * 100}%,${l * 100}%,${a})`;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+let curRgb = hexRgb('#00d2ff');
+const bands = new Float32Array(6);
+const BANDS = [[0, 4], [4, 10], [10, 24], [24, 50], [50, 100], [100, 200]];
+const GAIN = [1, 1.05, 1.3, 1.7, 2.3, 3.2];
+let bass = 0, treb = 0, act = 0;
+
+function readAudio(time) {
+  if (analyser && isPlaying) {
+    analyser.getByteFrequencyData(freq);
+    BANDS.forEach(([a, b], i) => {
+      let s = 0; for (let k = a; k < b; k++) s += freq[k];
+      bands[i] = lerp(bands[i], Math.min(1, s / (b - a) / 255 * GAIN[i]), 0.18);
+    });
+  } else {
+    for (let i = 0; i < 6; i++) bands[i] = lerp(bands[i], 0.08 + Math.sin(time * 0.0003 + i * 1.3) * 0.04, 0.03);
+  }
+
+  // Если включен Режим 1: сглаживаем прыжки баса и делаем волну спокойной
+  const bassDamping = (SETTINGS.autoMode && SETTINGS.autoModeType === 1) ? 0.35 : 1.0;
+  bass = bands[0] * bassDamping;
+  treb = ((bands[4] + bands[5]) / 2) * bassDamping;
+  act = lerp(act, isPlaying ? 1 : 0, 0.04);
+}
+
+function liquid(R, t, e) {
+  const n = 36, p = [];
+  const harmonicMult = (SETTINGS.autoMode && SETTINGS.autoModeType === 1) ? 0.4 : 1.0;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2;
+    const r = R * (1 + (0.14 * Math.sin(a * 3 + t * 0.8) + 0.08 * Math.sin(a * 5 - t * 1.1) + e * 0.18 * Math.sin(a * 7 + t * 1.4)) * harmonicMult);
+    p.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  ctx.beginPath();
+  ctx.moveTo((p[n - 1][0] + p[0][0]) / 2, (p[n - 1][1] + p[0][1]) / 2);
+  for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+  ctx.closePath();
+}
+
+const BLOBS = [
+  { dh: 0,   s: .95, l: .50, r: .30, ox: .00, oy: .00, sp: .00007, ph: 0.0, band: 0, a: .80 },
+  { dh: -38, s: .95, l: .54, r: .24, ox: .20, oy: .09, sp: .00010, ph: 1.7, band: 1, a: .70 },
+  { dh: 48,  s: .90, l: .50, r: .26, ox: .24, oy: .14, sp: .00008, ph: 3.1, band: 2, a: .66 },
+  { dh: 150, s: .85, l: .42, r: .21, ox: .28, oy: .18, sp: .00006, ph: 4.4, band: 3, a: .60 },
+  { dh: -95, s: .90, l: .44, r: .19, ox: .31, oy: .12, sp: .00011, ph: 5.6, band: 4, a: .55 },
+  { dh: 0,   s: .50, l: .80, r: .13, ox: .07, oy: .05, sp: .00013, ph: 2.3, band: 0, a: .60 }
+];
+
+function frame(time) {
+  requestAnimationFrame(frame);
+  if (!W || document.hidden) return;
+
+  // Если включен Режим 2 (полностью без ауры), пропускаем отрисовку холста
+  if (SETTINGS.autoMode && SETTINGS.autoModeType === 2) {
+    ctx.clearRect(0, 0, W, H);
+    return;
+  }
+
+  readAudio(time);
+
+  // Плавная смена цвета с учетом настройки colorLerpSpeed
+  const tgt = hexRgb(targetHex);
+  for (let i = 0; i < 3; i++) curRgb[i] = lerp(curRgb[i], tgt[i], SETTINGS.colorLerpSpeed);
+  const h0 = rgbHsl(curRgb)[0] + Math.sin(time * 0.00007 * SETTINGS.auraSpeed) * 14;
+
+  const cr = cv.getBoundingClientRect();
+  const wrap = $('albumWrap').getBoundingClientRect();
+  const onWave = !$('view-wave').classList.contains('hidden') && wrap.width > 0;
+  
+  const cx = onWave ? wrap.left - cr.left + wrap.width / 2 : W * 0.32;
+  const cy = onWave ? wrap.top - cr.top + wrap.height / 2 : H / 2;
+  
+  // Коррекция масштаба под режим
+  const isMode1 = (SETTINGS.autoMode && SETTINGS.autoModeType === 1);
+  const m = Math.min(W, H) * (isMode1 ? 0.62 : 0.70);
+  const breathe = 1 + Math.sin(time * 0.0005 * SETTINGS.auraSpeed) * (isMode1 ? 0.015 : 0.03);
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#050608';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.globalCompositeOperation = 'screen';
+  const baseAlpha = isMode1 ? 0.35 : 0.55;
+  ctx.globalAlpha = baseAlpha + (isMode1 ? 0.25 : 0.45) * act;
+
+  BLOBS.forEach(b => {
+    const t = (time * b.sp * SETTINGS.auraSpeed) * (1 + bass * (isMode1 ? 0.1 : 0.25)) + b.ph;
+    const e = bands[b.band];
+    const x = cx + (Math.cos(t) + Math.sin(t * 1.7) * 0.3) * b.ox * m;
+    const y = cy + Math.sin(t * 1.3) * b.oy * m * 1.4;
+    const R = b.r * m * (1 + bass * (isMode1 ? 0.15 : 0.4) + e * (isMode1 ? 0.25 : 0.6)) * breathe;
+    const hh = h0 + b.dh;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t * 0.4);
+    ctx.scale(1 + e * 0.25 + Math.sin(t * 1.5) * 0.08, 1 - Math.sin(t * 1.5) * 0.06);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.08);
+    const blobOpacity = isMode1 ? b.a * 0.65 : b.a;
+    g.addColorStop(0, hsl(hh, b.s, isMode1 ? b.l * 0.8 : b.l, blobOpacity));
+    g.addColorStop(0.6, hsl(hh, b.s, b.l * 0.9, blobOpacity * 0.8));
+    g.addColorStop(0.92, hsl(hh, b.s, b.l * 0.75, blobOpacity * 0.3));
+    g.addColorStop(1, hsl(hh, b.s, b.l * 0.7, 0));
+    ctx.fillStyle = g;
+    liquid(R, t, e);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  if (!isMode1) {
+    for (let i = 0; i < 3; i++) {
+      const yy = cy + (i - 1) * m * 0.13 + Math.sin(time * 0.00015 * SETTINGS.auraSpeed + i * 2) * m * 0.04;
+      const len = m * (0.40 + treb * 0.95 + i * 0.10);
+      const hgt = 12 + treb * 30;
+      const g = ctx.createLinearGradient(cx - len, 0, cx + len, 0);
+      const c = hsl(h0 + i * 28 - 20, 0.7, 0.8, 0.12 + treb * 0.5);
+      g.addColorStop(0, hsl(h0, 0.7, 0.8, 0)); g.addColorStop(0.5, c); g.addColorStop(1, hsl(h0, 0.7, 0.8, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - len, yy - hgt / 2, len * 2, hgt);
+    }
+  }
+
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- BOOT & EVENTS ---------- */
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeUpload(); closeManualLyricsModal(); closeFxModal(); closeSettingsModal();
+  }
+  if (e.code === 'Space' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+    e.preventDefault(); togglePlayPause();
+  }
+});
+
+['uploadModal', 'manualLyricsModal', 'fxModal', 'settingsModal'].forEach(id => {
+  $(id).addEventListener('mousedown', e => {
+    if (e.target.id === id) $(id).classList.add('hidden');
+  });
+});
+
+window.addEventListener('load', () => {
+  resize();
+  loadStoredSettings();
+  audio.volume = 0.8;
+  paintRange($('vol-slider')); paintRange($('dock-progress'));
+  initDatabase();
+  syncWithDatabase();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>
