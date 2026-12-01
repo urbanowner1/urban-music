@@ -4,14 +4,13 @@
 
 **Современный кроссплатформенный аудиоплеер с динамической генеративной аурой и синхронизацией текстов.**
 
-[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Windows%20%7C%20Android-00e5ff?style=for-the-badge&logo=electron)](https://github.com)
-[![Web Engine](https://img.shields.io/badge/Audio-Web%20Audio%20API-ff2a85?style=for-the-badge)](https://developer.mozilla.org/ru/docs/Web/API/Web_Audio_API)
-[![UI](https://img.shields.io/badge/Aura-Canvas%202D%20Shaders-2463eb?style=for-the-badge)](https://github.com)
+[![Release](https://img.shields.io/github/v/release/urbanowner1/urban-music?style=for-the-badge&color=00e5ff)](https://github.com/urbanowner1/urban-music/releases/tag/v1.0.0)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Windows%20%7C%20Android-2463eb?style=for-the-badge&logo=electron)](https://github.com/urbanowner1/urban-music)
 [![License](https://img.shields.io/badge/License-MIT-white?style=for-the-badge)](LICENSE)
 
 <br/>
 
-[✨ Запустить в браузере](https://urbanowner1.github.io/urban-music/#/urbanmusic/web) • [📦 Скачать установщик Windows](#-установка-и-запуск) • [📱 Скачать APK](#-установка-и-запуск)
+[✨ Запустить веб-плеер](https://urbanowner1.github.io/urban-music/#/urbanmusic/web) • [💾 Скачать Windows (.exe)](https://github.com/urbanowner1/urban-music/releases/download/v1.0.0/URBAN_MUSIC_Setup.exe) • [📱 Скачать Android (.apk)](https://github.com/urbanowner1/urban-music/releases/download/v1.0.0/app-debug.apk)
 
 </div>
 
@@ -19,49 +18,69 @@
 
 ## 🎧 О проекте
 
-**URBAN·MUSIC** — легковесный, визуально выразительный музыкальный клиент, разработанный на базе нативных веб-технологий (HTML5/CSS3/JS) без тяжёлых UI-фреймворков. 
+**URBAN·MUSIC** — легковесный, отзывчивый плеер без тяжелых сторонних фреймворков. Построен на чистом HTML5, Web Audio API и Canvas 2D. 
 
-Плеер доступен как в виде standalone веб-приложения (с мгновенным роутом `#/urbanmusic/web`), так и в виде нативных сборок для Windows (Electron + Inno Setup) и Android (Capacitor APK).
+Доступен онлайн через GitHub Pages и в виде нативных установщиков для Windows и Android.
+
+---
+
+## 📥 Загрузка и установка
+
+### 💻 Windows
+Готовый инсталлятор с автоматической интеграцией в проводник, ассоциацией аудиоформатов и иконкой:
+* **[Скачать URBAN_MUSIC_Setup.exe (v1.0.0)](https://github.com/urbanowner1/urban-music/releases/download/v1.0.0/URBAN_MUSIC_Setup.exe)**
+
+### 📱 Android
+Установочный пакет с аппаратным ускорением WebView:
+* **[Скачать app-debug.apk (v1.0.0)](https://github.com/urbanowner1/urban-music/releases/download/v1.0.0/app-debug.apk)**
+
+### 🌐 Онлайн-версия
+* **[Открыть плеер в браузере](https://urbanowner1.github.io/urban-music/#/urbanmusic/web)** — работает без установки.
 
 ---
 
 ## ✨ Ключевые возможности
 
-* **🌊 Живая плазменная Аура:** Генеративный 6-полосный спектральный визуализатор на Canvas 2D, анализирующий спектр аудиосигнала (бас, средние, высокие) в реальном времени со скоростью 60 FPS.
-* **🎨 Адаптивная палитра:** Автоматическое извлечение доминирующего цвета обложки через ID3-парсер с плавной CSS-интерполяцией цвета свечения и темы интерфейса.
-* **🎤 Караоке-тексты (LRC & AI Sync):** Автоматический поиск синхронизированных слов песен через внешний API и возможность ручной вставки LRC с плавной автопрокруткой и подсветкой активной строки.
-* **🎚️ Студийный Audio FX:** Встроенный 2-полосный фильтр (Bass Boost и Treble Clarity) на Web Audio BiquadFilterNode и настраиваемый таймер сна.
-* **🔀 Плавный Crossfade:** Мягкое нарастание и затухание громкости (Fade In / Fade Out) при старте, паузе и переключении треков.
-* **📁 Поддержка локальных файлов:** Воспроизведение треков напрямую с диска через `URL.createObjectURL` (FLAC, WAV, MP3, OGG, M4A) без обязательной отправки на сервер.
-* **☁️ Облачная синхронизация:** Опциональная интеграция с Supabase (PostgreSQL + S3 Storage) для общей медиатеки между устройствами.
+* **🌊 Спектральная Аура:** 6-полосный динамический шейдер с анализом частот и частотой обновления 60 FPS.
+* **🎨 Авто-палитра:** Распознавание доминирующего цвета обложки через ID3-парсер с плавной сменой темы интерфейса.
+* **🎤 Тексты и караоке:** Автоматический поиск таймингов через AI Sync или ручная загрузка файлов формата `.lrc`.
+* **🎛️ Audio FX:** Двухполосный эквалайзер (Bass Boost, Treble Clarity) и настраиваемый таймер сна.
+* **📁 Локальные файлы:** Воспроизведение треков напрямую с диска через `Blob URL` (поддержка MP3, FLAC, WAV, OGG, M4A).
+* **☁️ Облачная база:** Синхронизация треков и медиатеки через Supabase.
 
 ---
 
-## 🕹️ Режимы визуализатора
-
-Переключаются в окне **«Настройки»**:
+## 🕹️ Режимы визуализации
 
 | Режим | Описание | Оптимальное применение |
 | :--- | :--- | :--- |
-| **Default** | Полноценная жидкостная плазма с реакцией на биты и высокие частоты | Дневное использование, мощные дисплеи |
-| **Режим 1** | Приглушённая, менее прыгучая и более тусклая аура с глубоким размытием | Тёмное помещение, ночные сессии |
-| **Режим 2** | Полное отключение шейдера, чистый глубокий чёрный фон `#000` | Режим максимальной концентрации, экономия батареи |
+| **Default** | Полноценная жидкостная плазма, реагирующая на биты и высокие частоты | Повседневное использование |
+| **Режим 1** | Приглушенная, плавная и менее контрастная аура | Ночное прослушивание в темноте |
+| **Режим 2** | Полное отключение эффектов, глубокий черный OLED-фон | Минимализм и экономия заряда батареи |
 
 ---
 
 ## ⌨️ Горячие клавиши
 
-| Клавиша | Действие |
-| :--- | :--- |
-| `Space` | Воспроизведение / Пауза (с плавным затуханием звука) |
-| `Esc` | Закрыть любое открытое модальное окно |
-| `Click` по строке текста | Мгновенный переход к этому таймкоду песни |
+* `Space` — Воспроизведение / Пауза (с мягким Fade-затуханием звука)
+* `Esc` — Закрыть открытое модальное окно
+* `Клик по строке караоке` — Мгновенная перемотка к выбранному фрагменту
 
 ---
 
-## 🚀 Установка и запуск
+## 🛠️ Сборка из исходников
 
-### 🌐 1. Standalone Web (GitHub Pages / Браузер)
-Просто откройте `index.html` локально через двойной клик или перейдите по развёрнутому адресу:
-```text
-https://<ваш-логин>.github.io/<репозиторий>/#/urbanmusic/web
+```powershell
+# Клонирование репозитория
+git clone [https://github.com/urbanowner1/urban-music.git](https://github.com/urbanowner1/urban-music.git)
+cd urban-music
+
+# Сборка десктопного дистрибутива Windows
+npm install
+npx electron-packager . "URBAN MUSIC" --platform=win32 --arch=x64 --out=dist --icon=icon.ico --overwrite
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+
+# Сборка мобильного APK
+npx cap sync android
+cd android
+.\gradlew assembleDebug
