@@ -116,7 +116,7 @@
     }
 
     /* ========================================================= */
-    /* РАСШИРЕННЫЙ ЛЭНДИНГ                                      */
+    /* ЛЭНДИНГ                                                  */
     /* ========================================================= */
     #landing-view {
       position: relative;
@@ -235,7 +235,7 @@
     .l-btn-apk { background: rgba(255, 255, 255, .05); border: 1px solid var(--line); color: #fff; }
     .l-btn-apk:hover { background: rgba(255, 255, 255, .1); transform: translateY(-2px); }
 
-    /* Статистика и показатели */
+    /* Метрики проекта */
     .metrics-bar {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -292,7 +292,7 @@
     }
     .preview-card-wrap:hover .preview-overlay-hint { opacity: 1; }
 
-    /* Секция возможностей (6 карточек) */
+    /* Секция возможностей */
     .section-title {
       text-align: center;
       margin-bottom: 36px;
@@ -370,7 +370,7 @@
     .mode-card h4 { font-size: 16px; color: #fff; margin-bottom: 8px; }
     .mode-card p { font-size: 13px; color: var(--mut); line-height: 1.5; }
 
-    /* Таблица поддерживаемых форматов */
+    /* Таблица форматов */
     .formats-table-wrap {
       background: rgba(16, 18, 26, 0.4);
       border: 1px solid var(--line);
@@ -398,7 +398,7 @@
     table.formats-table tr:last-child td { border-bottom: none; }
     .status-tag-ok { color: #34d399; font-weight: 600; }
 
-    /* Блок горячих клавиш */
+    /* Горячие клавиши */
     .shortcuts-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -415,10 +415,7 @@
       background: rgba(255, 255, 255, 0.02);
       border: 1px solid var(--line);
     }
-    .shortcut-keys {
-      display: flex;
-      gap: 6px;
-    }
+    .shortcut-keys { display: flex; gap: 6px; }
     kbd {
       background: #181d28;
       border: 1px solid rgba(255, 255, 255, 0.15);
@@ -429,7 +426,7 @@
       box-shadow: 0 2px 4px rgba(0,0,0,0.5);
     }
 
-    /* FAQ блок */
+    /* FAQ */
     .faq-container {
       max-width: 860px;
       margin: 0 auto 90px;
@@ -457,10 +454,7 @@
       flex-wrap: wrap;
       gap: 20px;
     }
-    .footer-links {
-      display: flex;
-      gap: 20px;
-    }
+    .footer-links { display: flex; gap: 20px; }
     .footer-links a {
       color: var(--mut);
       text-decoration: none;
@@ -469,7 +463,7 @@
     .footer-links a:hover { color: #fff; }
 
     /* ========================================================= */
-    /* СТИЛИ ПЛЕЕРА + АНИМАЦИИ ЦВЕТА                             */
+    /* ПЛЕЕР (ДВИЖОК + АНИМАЦИИ ЦВЕТА)                           */
     /* ========================================================= */
     #player-root {
       position: fixed;
@@ -861,10 +855,10 @@
           <button class="l-btn l-btn-web" onclick="navigateWithCurtain('#/urbanmusic/web')">
             <i class="ph-bold ph-globe"></i> Открыть веб-версию
           </button>
-          <a href="URBAN_MUSIC_Setup.exe" class="l-btn l-btn-win" download>
+          <a href="https://github.com/urbanowner1/urban-music/releases/download/v1.0.0/URBAN_MUSIC_Setup.exe" class="l-btn l-btn-win" target="_blank" rel="noopener">
             <i class="ph-bold ph-windows-logo"></i> Windows (.exe)
           </a>
-          <a href="app-debug.apk" class="l-btn l-btn-apk" download>
+          <a href="https://github.com/urbanowner1/urban-music/releases/download/v1.0.0/app-debug.apk" class="l-btn l-btn-apk" target="_blank" rel="noopener">
             <i class="ph-bold ph-android-logo"></i> Android APK
           </a>
         </div>
@@ -914,7 +908,7 @@
         </div>
       </section>
 
-      <!-- Раздел 6 ключевых возможностей -->
+      <!-- Раздел 6 возможностей -->
       <div class="section-title">
         <h2>Технологии чистого звука</h2>
         <p>Каждая деталь оптимизирована для плавности и естественного звучания</p>
@@ -1059,7 +1053,7 @@
         </div>
       </div>
 
-      <!-- Блок частых вопросов (FAQ) -->
+      <!-- FAQ -->
       <div class="section-title">
         <h2>Частые вопросы</h2>
         <p>Ответы на популярные технические вопросы о плеере</p>
@@ -1085,8 +1079,8 @@
           <div>© 2026 URBAN·MUSIC Project. Музыкальный плеер нового поколения.</div>
           <div class="footer-links">
             <a href="#/urbanmusic/web" onclick="navigateWithCurtain('#/urbanmusic/web')">Веб-версия</a>
-            <a href="URBAN_MUSIC_Setup.exe">Инсталлятор Windows</a>
-            <a href="app-debug.apk">Android APK</a>
+            <a href="https://github.com/urbanowner1/urban-music/releases/download/v1.0.0/URBAN_MUSIC_Setup.exe" target="_blank" rel="noopener">Инсталлятор Windows</a>
+            <a href="https://github.com/urbanowner1/urban-music/releases/download/v1.0.0/app-debug.apk" target="_blank" rel="noopener">Android APK</a>
           </div>
         </div>
       </footer>
