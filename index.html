@@ -832,6 +832,8 @@
     .chip i {box-shadow:none}
     .stage-main-area {min-height:0;padding:0 clamp(18px,4vw,60px) 112px;overflow-y:auto}
     .track-center-box {min-width:0}
+    .track-credit {white-space:nowrap;text-decoration:none}
+    .track-credit:hover {color:white;border-color:var(--line2)}
     .avatar-blur-wrap {width:min(288px,37vh,100%);margin-bottom:18px}
     .avatar-blur-bg {visibility:hidden}
     .disc {border-radius:22px;background:#212121}
@@ -1785,6 +1787,19 @@
       if (txt) txt.textContent = text;
     }
 
+    const openTracks = [
+      ['monkeys','Monkeys Spinning Monkeys','3/37/Kevin_MacLeod_-_Monkeys_Spinning_Monkeys.ogg','3.0'],
+      ['carefree','Carefree','5/58/Kevin_MacLeod_-_Carefree.ogg','3.0'],
+      ['sneaky','Sneaky Snitch','5/5e/Kevin_MacLeod_~_Sneaky_Snitch.ogg','3.0'],
+      ['adventure','Call to Adventure','1/17/Kevin_MacLeod_-_Call_to_Adventure.ogg','3.0'],
+      ['elevator','Local Forecast - Elevator','9/9f/Local_Forecast_-_Elevator_%28ISRC_USUAN1300012%29.mp3','3.0'],
+      ['damage','Severe Tire Damage','c/c4/Kevin_MacLeod_-_Severe_Tire_Damage_%28cc-by%29_%28incompetech%29.ogg','4.0']
+    ].map(([slug,title,file,license]) => ({
+      id:'open-'+slug,title,artist:'Kevin MacLeod',cover:'',color:'#858585',lyrics:'',license,
+      url:'https://upload.wikimedia.org/wikipedia/commons/'+file,
+      source:'https://commons.wikimedia.org/wiki/File:'+file.split('/').at(-1)
+    }));
+
     function shuffleSessionTracks(tracks, previousFirst) {
       const order = [...tracks];
       for (let i = order.length-1; i > 0; i--) {
@@ -1799,6 +1814,14 @@
     }
 
     async function syncWithDatabase() {
+      let previousFirst;
+      try { previousFirst = localStorage.getItem('urban-previous-start-track'); }
+      catch { /* The queue works without browser storage. */ }
+      PLAYLIST = shuffleSessionTracks(openTracks,previousFirst);
+      try { localStorage.setItem('urban-previous-start-track',String(PLAYLIST[0].id)); }
+      catch { /* The queue works without browser storage. */ }
+      loadTrack(0,false);
+
       let cloudTracks = [];
       if (dbReady) {
         try {
@@ -1820,21 +1843,8 @@
           setDbBadge(false, 'OFFLINE');
         }
       }
-      const sessionLocal = PLAYLIST.filter(t => t.local);
-      const known = new Set(cloudTracks.map(t => t.id));
-      const keep = sessionLocal.filter(t => !known.has(t.id));
-      const activeTrack = audio.getAttribute('src') ? PLAYLIST[currentIndex] : null;
-      let previousFirst;
-      try { previousFirst = localStorage.getItem('urban-previous-start-track'); }
-      catch { /* A session can still be shuffled without browser storage. */ }
-      PLAYLIST = shuffleSessionTracks([...keep,...cloudTracks],previousFirst);
-      const activeIndex = activeTrack ? PLAYLIST.findIndex(track => track.id === activeTrack.id) : -1;
-      if (activeIndex >= 0) currentIndex = activeIndex;
-      else if (PLAYLIST.length) {
-        try { localStorage.setItem('urban-previous-start-track',String(PLAYLIST[0].id)); }
-        catch { /* The queue still works for this session. */ }
-        loadTrack(0,false);
-      }
+      const known = new Set(PLAYLIST.map(track => track.id));
+      PLAYLIST.push(...shuffleSessionTracks(cloudTracks.filter(track => !known.has(track.id))));
       renderList();
     }
 
@@ -1953,6 +1963,7 @@
       const i = PLAYLIST.findIndex(t => t.id === id);
       if (i < 0) return;
       const t = PLAYLIST[i];
+      if (t.source) return;
 
       if (dbReady && !t.local) {
         try {
@@ -2017,7 +2028,7 @@
           parseAndDisplayLyrics(t.lyrics);
         } else {
           parseAndDisplayLyrics('');
-          silentLyricsLookup(t);
+          if (!t.source) silentLyricsLookup(t);
         }
 
         if (autoPlay) {
@@ -2333,7 +2344,7 @@
       if (PLAYLIST[currentIndex]) {
         PLAYLIST[currentIndex].lyrics = txt;
         parseAndDisplayLyrics(txt);
-        if (dbReady && !PLAYLIST[currentIndex].local) {
+        if (dbReady && !PLAYLIST[currentIndex].local && !PLAYLIST[currentIndex].source) {
           try { await db.from('tracks').update({ lyrics: txt }).eq('id', PLAYLIST[currentIndex].id); }
           catch (e) { console.warn(e); }
         }
@@ -2371,7 +2382,7 @@
             curTrack.lyrics = lyrics;
             if (PLAYLIST[currentIndex] === curTrack) parseAndDisplayLyrics(lyrics);
             else restoreContent();
-            if (dbReady && !curTrack.local) {
+            if (dbReady && !curTrack.local && !curTrack.source) {
               try { await db.from('tracks').update({ lyrics: lyrics }).eq('id', curTrack.id); } catch(e){}
             }
             btn.innerHTML = '<i class="ph-bold ph-check"></i> Слова найдены!';
@@ -2479,10 +2490,14 @@
         const expBadge = t.explicit ? '<span class="badge-explicit">E</span>' : '';
         row.innerHTML = `<div class="th">${t.cover ? `<img src="${esc(t.cover)}" alt="">` : '<i class="ph-bold ph-music-note"></i>'}</div>
           <div class="tx"><p>${esc(t.title)}${expBadge}</p><p>${esc(t.artist)}</p></div>
-          ${!t.local ? '<span class="tag">ОБЛАКО</span>' : '<span class="tag">СЕССИЯ</span>'}
-          <button class="del" title="Удалить" aria-label="Удалить"><i class="ph-bold ph-trash"></i></button>`;
+          ${t.source
+            ? `<a class="tag track-credit" href="${esc(t.source)}" target="_blank" rel="noopener" title="Источник записи">Источник</a>
+              <a class="tag track-credit" href="https://creativecommons.org/licenses/by/${t.license}/" target="_blank" rel="noopener">CC BY ${t.license}</a>`
+            : `<span class="tag">${t.local ? 'СЕССИЯ' : 'ОБЛАКО'}</span>
+              <button class="del" title="Удалить" aria-label="Удалить"><i class="ph-bold ph-trash"></i></button>`}`;
         row.addEventListener('click', () => { loadTrack(gi, true); switchTab('wave'); });
-        row.querySelector('.del').addEventListener('click', e => removeTrack(t.id, e));
+        row.querySelectorAll('.track-credit').forEach(link => link.addEventListener('click',e => e.stopPropagation()));
+        row.querySelector('.del')?.addEventListener('click', e => removeTrack(t.id, e));
         box.appendChild(row);
       });
     }
