@@ -853,6 +853,9 @@
     .right-lyrics-panel {padding:0;min-width:0;max-height:none}
     .lyrics-header {gap:8px;flex-wrap:wrap;padding:15px 16px;margin:0}
     .lyrics-tools {flex-wrap:wrap}
+    .lyric-sync {display:flex;align-items:center;gap:4px;white-space:nowrap}
+    .lyric-sync .btn-ghost {padding:4px 8px;font-size:11px}
+    .lyric-sync output {min-width:45px;text-align:center;color:#bdbdbd;font:11px 'JetBrains Mono',monospace}
     .lyrics-header h3 {font:700 15px Inter,system-ui,sans-serif;letter-spacing:0}
     .lyrics-scroll {min-height:0;padding:16px clamp(15px,3vw,34px);mask-image:none}
     .lyric-line,.lyric-line.active {
@@ -1297,6 +1300,11 @@
             <div class="lyrics-header">
               <h3><i class="ph-bold ph-text-align-left"></i> ТЕКСТ ПЕСНИ</h3>
               <div class="lyrics-tools">
+                <div class="lyric-sync" role="group" aria-label="Сдвиг текста">
+                  <button class="btn-ghost" type="button" onclick="adjustLyricOffset(0.25)" title="Показать текст раньше на 0,25 секунды">Раньше</button>
+                  <output id="lyric-offset" aria-label="Опережение текста">+0,25 с</output>
+                  <button class="btn-ghost" type="button" onclick="adjustLyricOffset(-0.25)" title="Показать текст позже на 0,25 секунды">Позже</button>
+                </div>
                 <button class="btn-ghost" style="padding:4px 9px;font-size:11px" id="btn-fetch-lyrics" onclick="autoFetchLyrics()"><i class="ph-bold ph-sparkle"></i> Найти слова (AI Sync)</button>
                 <button class="btn-ghost" style="padding:4px 9px;font-size:11px" onclick="openManualLyricsModal()"><i class="ph-bold ph-pencil-simple"></i> Вставить текст/LRC</button>
                 <button class="btn-ghost" style="padding:4px 8px;font-size:11px" onclick="toggleLyricsView()"><i class="ph-bold ph-x"></i></button>
@@ -1576,7 +1584,7 @@
     let PLAYLIST = [], currentIndex = 0, isPlaying = false, searchFilter = '';
     let isShuffle = false, isRepeat = false, prevVolume = 0.8;
     let targetHex = '#00d2ff';
-    let parsedLyrics = [], lyricRows = [], lyricIndex = -1, lyricWipe = null;
+    let parsedLyrics = [], lyricRows = [], lyricIndex = -1, lyricWipe = null, untimedLyrics = '';
     const reducedLyricsMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let sleepTimerId = null, sleepTargetTime = 0;
     let isLyricsOpen = false;
@@ -1587,7 +1595,8 @@
       auraSpeed: 1.0,
       fadeAudio: true,
       fadeTime: 1.2,
-      colorLerpSpeed: 0.025
+      colorLerpSpeed: 0.025,
+      lyricOffset: 0.25
     };
 
     function loadStoredSettings() {
@@ -1596,6 +1605,7 @@
         try { SETTINGS = Object.assign(SETTINGS, JSON.parse(saved)); } catch(e){}
       }
       updateSettingsUI();
+      updateLyricOffset();
     }
 
     function saveSettings() {
@@ -2075,6 +2085,9 @@
     }
     function seekTrack(v) { if (audio.duration) audio.currentTime = v / 100 * audio.duration; paintRange($('dock-progress')); }
 
+    audio.addEventListener('loadedmetadata', () => {
+      if (untimedLyrics) parseAndDisplayLyrics(untimedLyrics);
+    });
     audio.addEventListener('timeupdate', () => {
       if (!audio.duration) return;
       const cur = audio.currentTime, dur = audio.duration;
@@ -2126,6 +2139,7 @@
     }
 
     function parseAndDisplayLyrics(text) {
+      untimedLyrics = '';
       if (!text || !text.trim()) { parsedLyrics = []; renderLyrics([]); return; }
       const lines = text.split('\n');
       const items = [];
@@ -2144,7 +2158,9 @@
       });
 
       if (!hasTimecodes) {
-        const totalDur = (audio.duration && !isNaN(audio.duration)) ? audio.duration : 180;
+        const hasDuration = Number.isFinite(audio.duration) && audio.duration > 0;
+        if (!hasDuration) untimedLyrics = text;
+        const totalDur = hasDuration ? audio.duration : 180;
         const cleanLines = lines.map(l => l.trim()).filter(l => l.length > 0);
         const step = cleanLines.length ? (totalDur / (cleanLines.length + 1)) : 4;
         cleanLines.forEach((line, idx) => {
@@ -2218,12 +2234,27 @@
         `polygon(0 0,100% 0,100% ${top}px,${x}px ${top}px,${x}px ${bottom},0 ${bottom})`);
     }
 
+    function updateLyricOffset() {
+      const offset = Number(SETTINGS.lyricOffset);
+      SETTINGS.lyricOffset = Number.isFinite(offset) ? Math.max(-5,Math.min(5,offset)) : 0.25;
+      const prefix = SETTINGS.lyricOffset > 0 ? '+' : '';
+      $('lyric-offset').textContent = prefix+String(SETTINGS.lyricOffset).replace('.',',')+' с';
+    }
+
+    function adjustLyricOffset(delta) {
+      SETTINGS.lyricOffset += delta;
+      updateLyricOffset();
+      saveSettings();
+      syncLyricsLine(audio.currentTime, true);
+    }
+
     function syncLyricsLine(currentTime, instant = false) {
       if (!isLyricsOpen || !lyricRows.length) return;
+      const lyricTime = currentTime + SETTINGS.lyricOffset;
       let left = 0, right = parsedLyrics.length;
       while (left < right) {
         const mid = (left+right) >>> 1;
-        if (parsedLyrics[mid].time <= currentTime) left = mid+1;
+        if (parsedLyrics[mid].time <= lyricTime) left = mid+1;
         else right = mid;
       }
       const index = left-1;
@@ -2253,9 +2284,9 @@
       const next = parsedLyrics[index+1]?.time ?? audio.duration;
       const estimated = Math.max(1.2, (parsedLyrics[index]?.text.length ?? 0)/11);
       const interval = Math.max(.1,Number.isFinite(next) ? next-start : estimated);
-      const duration = Math.min(interval,estimated*1.55);
-      const progress = Math.max(0,Math.min(1,(currentTime-start)/duration));
-      const phase = Math.max(0,Math.min(1,(currentTime-start)/interval));
+      const duration = Math.min(interval*.84,estimated*1.25);
+      const progress = Math.max(0,Math.min(1,(lyricTime-start)/duration));
+      const phase = Math.max(0,Math.min(1,(lyricTime-start)/interval));
       const wave = phase*phase*(3-2*phase);
       const center = index < 0 ? -.7 : index-.5+wave;
       for (let i = Math.max(0,index-5); i <= Math.min(lyricRows.length-1,index+5); i++) {
