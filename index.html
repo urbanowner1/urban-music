@@ -855,9 +855,21 @@
     .lyrics-tools {flex-wrap:wrap}
     .lyrics-header h3 {font:700 15px Inter,system-ui,sans-serif;letter-spacing:0}
     .lyrics-scroll {min-height:0;padding:16px clamp(15px,3vw,34px);mask-image:none}
-    .lyric-line {color:#aeaeae;transform:none;overflow-wrap:anywhere}
-    .lyric-line.active {color:#fff;transform:none;text-shadow:none}
-    .lyric-line.past {filter:blur(5px);opacity:.42}
+    .lyric-line,.lyric-line.active {
+      color:#bdbdbd;transform:none;text-shadow:none;overflow-wrap:anywhere;
+      filter:blur(var(--focus-blur,5px));opacity:var(--focus-opacity,.38);
+    }
+    .lyric-line.active {color:#8c8c8c}
+    .lyric-text {display:block;position:relative}
+    .lyric-line.active .lyric-text::after {
+      content:attr(data-text);position:absolute;inset:0;pointer-events:none;color:#fff;
+      clip-path:var(--lyric-fill,inset(0 100% 0 0));
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .lyric-line,.lyric-line.active {filter:none}
+      .lyric-line.active {color:#fff}
+      .lyric-line.active .lyric-text::after {display:none}
+    }
     .lyrics-pending {
       display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
       gap:14px;height:100%;padding:8px;color:#f3f3f3;
@@ -1564,7 +1576,8 @@
     let PLAYLIST = [], currentIndex = 0, isPlaying = false, searchFilter = '';
     let isShuffle = false, isRepeat = false, prevVolume = 0.8;
     let targetHex = '#00d2ff';
-    let parsedLyrics = [];
+    let parsedLyrics = [], lyricRows = [], lyricIndex = -1, lyricWipe = null;
+    const reducedLyricsMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let sleepTimerId = null, sleepTargetTime = 0;
     let isLyricsOpen = false;
 
@@ -1740,6 +1753,8 @@
       $('lyricsPanel').classList.toggle('hidden', !isLyricsOpen);
       $('stageMainArea').classList.toggle('with-lyrics', isLyricsOpen);
       $('btn-lyrics-toggle').classList.toggle('active', isLyricsOpen);
+      lyricWipe = null;
+      if (isLyricsOpen) syncLyricsLine(audio.currentTime, true);
       applyAutoModeToAura();
     }
 
@@ -2111,7 +2126,7 @@
     }
 
     function parseAndDisplayLyrics(text) {
-      if (!text || !text.trim()) { renderLyrics([]); return; }
+      if (!text || !text.trim()) { parsedLyrics = []; renderLyrics([]); return; }
       const lines = text.split('\n');
       const items = [];
       const lrcRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)/;
@@ -2144,6 +2159,9 @@
 
     function renderLyrics(items) {
       const box = $('lyrics-container');
+      lyricRows = [];
+      lyricIndex = -1;
+      lyricWipe = null;
       if (!items || !items.length) {
         box.innerHTML = `
           <div class="lyrics-empty">
@@ -2157,31 +2175,104 @@
         const p = document.createElement('p');
         p.className = 'lyric-line';
         p.id = 'lyric-item-' + index;
-        p.textContent = item.text;
+        const text = document.createElement('span');
+        text.className = 'lyric-text';
+        text.textContent = item.text;
+        text.dataset.text = item.text;
+        p.appendChild(text);
+        lyricRows.push({node:p,text});
         p.onclick = () => {
           audio.currentTime = Math.max(0, item.time);
           if (!isPlaying) togglePlayPause();
         };
         box.appendChild(p);
       });
+      syncLyricsLine(audio.currentTime, true);
     }
 
-    function syncLyricsLine(currentTime) {
-      if (!parsedLyrics.length) return;
-      let activeIndex = -1;
-      for (let i = 0; i < parsedLyrics.length; i++) {
-        if (currentTime >= parsedLyrics[i].time - 0.25) activeIndex = i;
-        else break;
-      }
-      $('lyrics-container').querySelectorAll('.lyric-line').forEach((el, idx) => {
-        const wasActive = el.classList.contains('active');
-        const active = idx === activeIndex;
-        el.classList.toggle('past', idx < activeIndex);
-        el.classList.toggle('active', active);
-        if (active && !wasActive && isLyricsOpen) {
-          el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
-        }
+    function measureLyricWipe(text) {
+      const origin = text.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = [...range.getClientRects()].filter(rect => rect.width > 0).map(rect => ({
+        left:rect.left-origin.left, width:rect.width, top:rect.top-origin.top, bottom:rect.bottom-origin.top
+      }));
+      return {lines,width:lines.reduce((sum,line) => sum+line.width,0)};
+    }
+
+    function paintLyricWipe(text, progress) {
+      lyricWipe ||= measureLyricWipe(text);
+      if (!lyricWipe.width) return;
+      let remaining = progress*lyricWipe.width;
+      const lines = lyricWipe.lines;
+      const index = lines.findIndex((line,i) => {
+        if (remaining <= line.width || i === lines.length-1) return true;
+        remaining -= line.width;
+        return false;
       });
+      const line = lines[index];
+      const top = index ? (lines[index-1].bottom+line.top)/2 : 0;
+      const bottom = lines[index+1] ? (line.bottom+lines[index+1].top)/2+'px' : '100%';
+      const x = Math.max(0,line.left+Math.min(remaining,line.width));
+      text.style.setProperty('--lyric-fill',progress >= 1 ? 'inset(0)' :
+        `polygon(0 0,100% 0,100% ${top}px,${x}px ${top}px,${x}px ${bottom},0 ${bottom})`);
+    }
+
+    function syncLyricsLine(currentTime, instant = false) {
+      if (!isLyricsOpen || !lyricRows.length) return;
+      let left = 0, right = parsedLyrics.length;
+      while (left < right) {
+        const mid = (left+right) >>> 1;
+        if (parsedLyrics[mid].time <= currentTime) left = mid+1;
+        else right = mid;
+      }
+      const index = left-1;
+      if (index !== lyricIndex || instant) {
+        const previous = lyricIndex;
+        lyricRows[previous]?.node.classList.remove('active');
+        lyricIndex = index;
+        lyricWipe = null;
+        const row = lyricRows[index];
+        const box = $('lyrics-container');
+        if (row) {
+          row.node.classList.add('active');
+          const top = row.node.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop;
+          box.scrollTo({
+            top:top-(box.clientHeight-row.node.offsetHeight)*.43,
+            behavior:instant || reducedLyricsMotion.matches ? 'instant' : 'smooth'
+          });
+        }
+        for (let i = 0; i < lyricRows.length; i++) {
+          if (Math.abs(i-index) <= 5) continue;
+          lyricRows[i].node.style.removeProperty('--focus-blur');
+          lyricRows[i].node.style.removeProperty('--focus-opacity');
+        }
+      }
+      const row = lyricRows[index];
+      const start = parsedLyrics[index]?.time ?? 0;
+      const next = parsedLyrics[index+1]?.time ?? audio.duration;
+      const estimated = Math.max(1.2, (parsedLyrics[index]?.text.length ?? 0)/11);
+      const interval = Math.max(.1,Number.isFinite(next) ? next-start : estimated);
+      const duration = Math.min(interval,estimated*1.55);
+      const progress = Math.max(0,Math.min(1,(currentTime-start)/duration));
+      const phase = Math.max(0,Math.min(1,(currentTime-start)/interval));
+      const wave = phase*phase*(3-2*phase);
+      const center = index < 0 ? -.7 : index-.5+wave;
+      for (let i = Math.max(0,index-5); i <= Math.min(lyricRows.length-1,index+5); i++) {
+        const distance = Math.max(0,Math.abs(i-center)-.32);
+        const blur = Math.min(5,distance*1.45);
+        const opacity = i === index ? 1 : Math.max(.38,.93-distance*.15);
+        lyricRows[i].node.style.setProperty('--focus-blur',blur.toFixed(2)+'px');
+        lyricRows[i].node.style.setProperty('--focus-opacity',opacity.toFixed(2));
+      }
+      if (row && !reducedLyricsMotion.matches) paintLyricWipe(row.text,progress);
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        lyricWipe = null;
+        syncLyricsLine(audio.currentTime);
+      }).observe($('lyrics-container'));
     }
 
     function openManualLyricsModal() {
@@ -2426,7 +2517,9 @@
 
     function frame(time) {
       requestAnimationFrame(frame);
-      if (!W || document.hidden || $('player-root').classList.contains('hidden')) return;
+      if (document.hidden || $('player-root').classList.contains('hidden')) return;
+      if (isLyricsOpen && !audio.paused) syncLyricsLine(audio.currentTime);
+      if (!W) return;
 
       if (SETTINGS.autoMode && SETTINGS.autoModeType === 2) {
         ctx.clearRect(0, 0, W, H);
