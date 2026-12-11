@@ -1785,6 +1785,19 @@
       if (txt) txt.textContent = text;
     }
 
+    function shuffleSessionTracks(tracks, previousFirst) {
+      const order = [...tracks];
+      for (let i = order.length-1; i > 0; i--) {
+        const j = Math.floor(Math.random()*(i+1));
+        [order[i],order[j]] = [order[j],order[i]];
+      }
+      if (order.length > 1 && String(order[0].id) === previousFirst) {
+        const j = 1+Math.floor(Math.random()*(order.length-1));
+        [order[0],order[j]] = [order[j],order[0]];
+      }
+      return order;
+    }
+
     async function syncWithDatabase() {
       let cloudTracks = [];
       if (dbReady) {
@@ -1810,9 +1823,19 @@
       const sessionLocal = PLAYLIST.filter(t => t.local);
       const known = new Set(cloudTracks.map(t => t.id));
       const keep = sessionLocal.filter(t => !known.has(t.id));
-      PLAYLIST = [...keep, ...cloudTracks];
+      const activeTrack = audio.getAttribute('src') ? PLAYLIST[currentIndex] : null;
+      let previousFirst;
+      try { previousFirst = localStorage.getItem('urban-previous-start-track'); }
+      catch { /* A session can still be shuffled without browser storage. */ }
+      PLAYLIST = shuffleSessionTracks([...keep,...cloudTracks],previousFirst);
+      const activeIndex = activeTrack ? PLAYLIST.findIndex(track => track.id === activeTrack.id) : -1;
+      if (activeIndex >= 0) currentIndex = activeIndex;
+      else if (PLAYLIST.length) {
+        try { localStorage.setItem('urban-previous-start-track',String(PLAYLIST[0].id)); }
+        catch { /* The queue still works for this session. */ }
+        loadTrack(0,false);
+      }
       renderList();
-      if (PLAYLIST.length && !audio.getAttribute('src')) loadTrack(0, false);
     }
 
     let pickedFile = null;
